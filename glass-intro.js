@@ -209,6 +209,7 @@ export function createGlassIntro(reducedMotion) {
   const svg = document.querySelector('#glass-intro');
   const pane = svg.querySelector('#intro-pane');
   const surround = svg.querySelector('#intro-surround');
+  const surroundHaze = svg.querySelector('#intro-surround-haze-layer');
   const edges = svg.querySelector('#intro-edges');
   const wordmark = svg.querySelector('#intro-wordmark');
   const titleLayer = svg.querySelector('#intro-wordmark-layer');
@@ -533,7 +534,7 @@ export function createGlassIntro(reducedMotion) {
       wordmark.setAttribute('transform', `scale(${paneWidth * .68 / 514}) translate(-257 -75)`);
       maskWidth = width;
       maskHeight = height;
-      for (const element of [eraseMask, eraseMask.firstElementChild, beadCoverage]) {
+      for (const element of [eraseMask, eraseMask.firstElementChild, beadCoverage, surroundHaze]) {
         element.setAttribute('x', -width / 2);
         element.setAttribute('y', -height / 2);
         element.setAttribute('width', width);
