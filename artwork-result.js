@@ -35,11 +35,25 @@ export class ArtworkResult {
     this.submit = document.querySelector('#artwork-submit');
     this.consentStatus = document.querySelector('#artwork-consent-status');
     this.turnstileContainer = document.querySelector('#artwork-turnstile');
+    this.dialog = document.querySelector('#artwork-upload-dialog');
+    this.uploadTitle = document.querySelector('#artwork-upload-title');
+    this.uploadMessage = document.querySelector('#artwork-upload-message');
+    this.drops = document.querySelector('#artwork-upload-drops');
+    this.closeUpload = document.querySelector('#artwork-upload-close');
     this.note = document.querySelector('#artwork-upload-note');
     this.preview = document.querySelector('#artwork-preview');
     this.thumbnail = document.querySelector('#artwork-thumbnail');
     this.generation = 0;
     this.submit.addEventListener('click', () => this.submitArtwork());
+    const dismissUpload = () => {
+      this.uploadAttempt?.abort();
+      this.dialog.close();
+    };
+    this.closeUpload.addEventListener('click', dismissUpload);
+    this.dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      dismissUpload();
+    });
     window.addEventListener('pagehide', () => this.uploadAttempt?.abort());
     this.reset();
   }
@@ -48,6 +62,7 @@ export class ArtworkResult {
     this.generation++;
     this.uploadAttempt?.abort();
     this.uploadAttempt = null;
+    if (this.dialog.open) this.dialog.close();
     this.submissionId = null;
     this.artworkBlob = null;
     this.uploadState = 'preparing';
@@ -87,26 +102,35 @@ export class ArtworkResult {
 
   async submitArtwork() {
     if (!this.enabled || !this.artworkBlob || this.uploadState !== 'ready') return;
-    if (this.artworkBlob.size > 2 * 1024 * 1024) {
-      this.consentStatus.textContent = '作品超過 2 MiB 上傳限制。';
-      return;
-    }
     const generation = this.generation;
+    const tooLarge = this.artworkBlob.size > 2 * 1024 * 1024;
 
     this.uploadAttempt = new AbortController();
+    const { signal } = this.uploadAttempt;
     this.uploadState = 'uploading';
     this.submit.disabled = true;
-    this.consentStatus.textContent = '正在進行人機驗證…';
+    this.uploadTitle.textContent = '正在上傳';
+    this.uploadMessage.textContent = '正在進行人機驗證…';
+    this.closeUpload.textContent = '取消上傳';
+    this.drops.classList.remove('is-falling');
+    this.dialog.showModal();
+    // Flush the start state so a retry replays all five drops.
+    this.drops.getAnimations({ subtree: true });
+    if (!tooLarge) this.drops.classList.add('is-falling');
+    const dropsFinished = Promise.allSettled(
+      this.drops.getAnimations({ subtree: true }).map(animation => animation.finished),
+    );
     try {
+      if (tooLarge) throw new Error('Artwork exceeds 2 MiB');
       const submissionId = this.submissionId ??= crypto.randomUUID();
       const receipt = await this.upload({
         blob: this.artworkBlob,
         submissionId,
         container: this.turnstileContainer,
         config: this.uploadConfig,
-        signal: this.uploadAttempt.signal,
+        signal,
         onVerified: () => {
-          if (generation === this.generation) this.consentStatus.textContent = '正在等待雲端儲存確認…';
+          if (generation === this.generation && !signal.aborted) this.uploadMessage.textContent = '正在等待雲端儲存確認…';
         },
       });
       if (generation !== this.generation) return;
@@ -114,13 +138,24 @@ export class ArtworkResult {
           typeof receipt.fileId !== 'string' || !/^[\w-]+$/.test(receipt.fileId)) {
         throw new Error('Invalid Drive receipt');
       }
+      await dropsFinished;
+      if (generation !== this.generation) return;
+      signal.throwIfAborted();
       this.uploadState = 'complete';
-      this.consentStatus.textContent = '你的濕痕已經留下';
+      this.uploadTitle.textContent = '上傳完成';
+      this.uploadMessage.textContent = '痕跡已成為展覽的一部分';
+      this.closeUpload.textContent = '關閉';
     } catch {
       if (generation !== this.generation) return;
       this.uploadState = 'ready';
       this.submit.disabled = false;
-      this.consentStatus.textContent = '未能確認上傳，作品仍在。請再按一次「上傳我的痕跡」。';
+      if (!signal.aborted) {
+        this.uploadTitle.textContent = '上傳未完成';
+        this.uploadMessage.textContent = tooLarge
+          ? '作品超過 2 MiB 上傳限制。'
+          : '作品仍在，關閉視窗後可以再試一次。';
+        this.closeUpload.textContent = '關閉';
+      }
     } finally {
       if (generation === this.generation) this.uploadAttempt = null;
     }

@@ -150,7 +150,6 @@
         <div><dt>你擦開了</dt><dd></dd></div>
       </dl>
       <p id="artwork-upload-note"></p>
-      <div id="artwork-turnstile" hidden></div>
       <p id="artwork-consent-status" role="status"></p>
       <button id="artwork-submit" type="button" disabled>上傳我的痕跡</button>
     </div>
@@ -159,6 +158,29 @@
       <canvas id="artwork-thumbnail" role="img" aria-label="本次體驗實際留下的擦拭軌跡"></canvas>
     </figure>
   </section>
+  <dialog id="artwork-upload-dialog" aria-labelledby="artwork-upload-title">
+    <h2 id="artwork-upload-title" aria-live="polite">正在上傳</h2>
+    <div id="artwork-upload-drops" aria-hidden="true">
+      <svg viewBox="0 0 32 40">
+        <defs>
+          <radialGradient id="artwork-drop-water" cx="34%" cy="36%" r="73%">
+            <stop stop-color="#fff" stop-opacity=".90"/>
+            <stop offset=".32" stop-color="#dff5f7" stop-opacity=".56"/>
+            <stop offset=".76" stop-color="#8fcbdd" stop-opacity=".53"/>
+            <stop offset="1" stop-color="#72a7b8" stop-opacity=".70"/>
+          </radialGradient>
+        </defs>
+        <path id="artwork-drop-shape" d="M16 3C13 9 5 19 5 26a11 11 0 0 0 22 0C27 19 19 9 16 3Z"/>
+      </svg>
+      <svg viewBox="0 0 32 40"><use href="#artwork-drop-shape"/></svg>
+      <svg viewBox="0 0 32 40"><use href="#artwork-drop-shape"/></svg>
+      <svg viewBox="0 0 32 40"><use href="#artwork-drop-shape"/></svg>
+      <svg viewBox="0 0 32 40"><use href="#artwork-drop-shape"/></svg>
+    </div>
+    <p id="artwork-upload-message" role="status"></p>
+    <div id="artwork-turnstile" hidden></div>
+    <button id="artwork-upload-close" type="button" autofocus>取消上傳</button>
+  </dialog>
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
