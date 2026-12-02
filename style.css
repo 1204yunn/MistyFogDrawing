@@ -38,7 +38,6 @@ canvas { display: block; width: 100%; height: 100%; }
 }
 body:has(#glass-intro) :is(.identity, .bottom-note) { visibility: hidden; }
 .intro-rim-glow { filter: blur(5px); }
-.intro-outer-mist { filter: blur(18px); }
 .intro-outflow-bead { animation: intro-outflow 4s ease-in both; }
 @keyframes intro-outflow {
   from { transform: translateY(-3px); }
