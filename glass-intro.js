@@ -214,7 +214,6 @@ export function createGlassIntro(reducedMotion) {
   const wordmark = svg.querySelector('#intro-wordmark');
   const titleLayer = svg.querySelector('#intro-wordmark-layer');
   const eraseMask = svg.querySelector('#intro-erase-mask');
-  const revealMask = svg.querySelector('#intro-reveal-mask');
   const strokes = svg.querySelector('#intro-wipe-strokes');
   const film = svg.querySelector('#intro-film-layer');
   const wipeReflection = svg.querySelector('#intro-wipe-reflection');
@@ -283,13 +282,14 @@ export function createGlassIntro(reducedMotion) {
         old.getContext('2d').drawImage(mask, 0, 0);
         previous = null;
         previousStroke = null;
+        if (pointerId !== null && svg.hasPointerCapture(pointerId)) svg.releasePointerCapture(pointerId);
+        pointerId = null;
+        ring.hidden = true;
       }
       rect = next;
       vectorSize ??= { width: rect.width, height: rect.height };
       const scaleX = rect.width / vectorSize.width;
       const scaleY = rect.height / vectorSize.height;
-      revealMask.setAttribute('width', rect.width);
-      revealMask.setAttribute('height', rect.height);
       strokes.setAttribute('transform', `scale(${scaleX} ${scaleY})`);
       const scale = Math.min(MASK_RESOLUTION, 1024 / Math.max(rect.width, rect.height));
       mask.width = Math.max(1, Math.round(rect.width * scale));
@@ -297,7 +297,6 @@ export function createGlassIntro(reducedMotion) {
       if (old) context.drawImage(old, 0, 0, mask.width, mask.height);
       radius = Math.max(13, Math.min(19, rect.width * .036));
       ring.style.width = ring.style.height = `${radius * 2}px`;
-      if (pointerId !== null) beginWipe();
       sampleText();
     }
 
@@ -329,6 +328,8 @@ export function createGlassIntro(reducedMotion) {
         changedStroke.path.setAttribute('d', changedStroke.data);
         changedStroke = null;
       }
+      // A raster CSS mask works on HTML in embedded browsers and shares the coverage used below.
+      copy.style.setProperty('--intro-wipe-mask', `url("${mask.toDataURL()}")`);
       checkReveal();
     }
 
@@ -417,7 +418,6 @@ export function createGlassIntro(reducedMotion) {
     titleLayer.setAttribute('mask', 'url(#intro-erase-mask)');
     film.setAttribute('mask', 'url(#intro-erase-mask)');
     runoff.setAttribute('mask', 'url(#intro-erase-mask)');
-    copy.style.setProperty('--intro-wipe-mask', 'url(#intro-reveal-mask)');
     svg.addEventListener('pointerdown', event => {
       if (event.button !== 0 || pointerId !== null || !event.isPrimary) return;
       pointerId = event.pointerId;

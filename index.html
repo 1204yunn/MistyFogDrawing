@@ -81,9 +81,6 @@
         <rect fill="white"/>
         <use href="#intro-wipe-strokes" color="black"/>
       </mask>
-      <mask id="intro-reveal-mask" maskUnits="userSpaceOnUse" mask-type="alpha" x="0" y="0">
-        <use href="#intro-wipe-strokes" color="white"/>
-      </mask>
       <mask id="intro-bead-coverage" maskUnits="userSpaceOnUse" mask-type="alpha">
         <use id="intro-bead-strokes" href="#intro-wipe-strokes" color="white"/>
       </mask>
@@ -188,6 +185,10 @@
     <button id="artwork-upload-close" type="button" autofocus>取消上傳</button>
   </dialog>
   <p id="status" role="status">正在載入…</p>
+  <dialog id="phone-orientation" aria-labelledby="phone-orientation-title">
+    <h2 id="phone-orientation-title">請將手機轉成橫式</h2>
+    <p>轉成橫式後即可擦拭玻璃。</p>
+  </dialog>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
     import('./main.js').catch(error => {
