@@ -210,6 +210,10 @@ button { touch-action: manipulation; }
 #artwork-upload-drops.is-falling svg {
   animation: artwork-drop-condense 540ms var(--drop-delay, 0ms) ease-out both;
 }
+#artwork-upload-drops.is-falling.is-waiting svg {
+  animation: artwork-drop-condense 540ms var(--drop-delay, 0ms) ease-out both,
+    artwork-drop-sway 1.7s var(--drop-delay, 0ms) ease-in-out infinite;
+}
 #artwork-upload-drops svg:nth-child(2) { --drop-delay: 230ms; }
 #artwork-upload-drops svg:nth-child(3) { --drop-delay: 460ms; }
 #artwork-upload-drops svg:nth-child(4) { --drop-delay: 690ms; }
@@ -218,8 +222,13 @@ button { touch-action: manipulation; }
   from { transform: translateY(-4px); fill-opacity: .08; }
   to { transform: translateY(0); fill-opacity: .94; }
 }
+@keyframes artwork-drop-sway {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  #artwork-upload-drops.is-falling svg { animation: none; fill-opacity: .94; }
+  #artwork-upload-drops.is-falling svg,
+  #artwork-upload-drops.is-falling.is-waiting svg { animation: none; fill-opacity: .94; }
 }
 #artwork-upload-message { min-height: 1.5em; margin: 0; font-size: 16px; }
 #artwork-turnstile:not([hidden]) { margin-top: 12px; }

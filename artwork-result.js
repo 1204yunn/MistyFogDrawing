@@ -112,13 +112,15 @@ export class ArtworkResult {
     this.uploadTitle.textContent = '正在上傳';
     this.uploadMessage.textContent = '正在進行人機驗證…';
     this.closeUpload.textContent = '取消上傳';
-    this.drops.classList.remove('is-falling');
+    this.drops.classList.remove('is-falling', 'is-waiting');
     this.dialog.showModal();
     // Flush the start state so a retry replays all five drops.
     this.drops.getAnimations({ subtree: true });
-    if (!tooLarge) this.drops.classList.add('is-falling');
+    if (!tooLarge) this.drops.classList.add('is-falling', 'is-waiting');
     const dropsFinished = Promise.allSettled(
-      this.drops.getAnimations({ subtree: true }).map(animation => animation.finished),
+      this.drops.getAnimations({ subtree: true })
+        .filter(animation => animation.animationName === 'artwork-drop-condense')
+        .map(animation => animation.finished),
     );
     try {
       if (tooLarge) throw new Error('Artwork exceeds 2 MiB');
@@ -141,12 +143,14 @@ export class ArtworkResult {
       await dropsFinished;
       if (generation !== this.generation) return;
       signal.throwIfAborted();
+      this.drops.classList.remove('is-waiting');
       this.uploadState = 'complete';
       this.uploadTitle.textContent = '上傳完成';
       this.uploadMessage.textContent = '痕跡已成為展覽的一部分';
       this.closeUpload.textContent = '關閉';
     } catch {
       if (generation !== this.generation) return;
+      this.drops.classList.remove('is-waiting');
       this.uploadState = 'ready';
       this.submit.disabled = false;
       if (!signal.aborted) {
