@@ -58,6 +58,10 @@ export class CondensationRegions {
         rx:(.1+.1*this.noise(i*7,3))*(side%2===0 ? Math.min(aspect,1.7) : 1),ry:.11+.12*this.noise(i*13,7),
         angle:a*6.28,weight:.65+.3*b });
     }
+    if (p.regionCount > 0) {
+      this.zones.push({ id:p.regionCount,x:.91*aspect,y:.106,
+        rx:.105*aspect,ry:.113,angle:-.14,weight:.94 });
+    }
     const h = Math.round(Math.min(192,384/Math.max(1,aspect)));
     const w = Math.max(1,Math.round(h*aspect));
     this.canvas.width = w; this.canvas.height = h;

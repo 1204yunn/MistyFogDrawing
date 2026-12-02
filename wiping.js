@@ -4,8 +4,6 @@ export class GlassWiping {
     this.parameters = parameters;
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
-    this.artworkCanvas = document.createElement('canvas');
-    this.artworkCtx = this.artworkCanvas.getContext('2d', { willReadFrequently: true });
     this.active = false;
     this.dirty = true;
     this.elapsed = 0;
@@ -21,19 +19,16 @@ export class GlassWiping {
     const scale = this.frame ? Math.min(width / this.frame.width, height / this.frame.height) : 1;
     const ratio = scale / (this.frame?.scale ?? 1);
     if (this.frame) this.frame.scale = scale;
-    for (const ctx of [this.ctx, this.artworkCtx]) {
-      const canvas = ctx.canvas;
-      copy.width = canvas.width; copy.height = canvas.height;
-      copy.getContext('2d').drawImage(canvas, 0, 0);
-      canvas.width = width; canvas.height = height;
-      const fittedWidth = copy.width * ratio, fittedHeight = copy.height * ratio;
-      ctx.drawImage(copy, (width - fittedWidth) / 2, (height - fittedHeight) / 2, fittedWidth, fittedHeight);
-    }
+    const canvas = this.canvas;
+    copy.width = canvas.width; copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    canvas.width = width; canvas.height = height;
+    const fittedWidth = copy.width * ratio, fittedHeight = copy.height * ratio;
+    this.ctx.drawImage(copy, (width - fittedWidth) / 2, (height - fittedHeight) / 2, fittedWidth, fittedHeight);
     this.dirty = true;
   }
   reset() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.artworkCtx.clearRect(0, 0, this.artworkCanvas.width, this.artworkCanvas.height);
     this.frame = null;
     this.active = false; this.dirty = true; this.remainder = 0; this.hold=0; this.elapsed=0;
   }
@@ -57,7 +52,7 @@ export class GlassWiping {
       const y = (from.y+(to.y-from.y)*i/count)*h;
       for (let j=0; j<3; j++) {
         const phase = x*.073+y*.051+j*2.1;
-        const r = radius*(.69+.13*Math.sin(phase));
+        const r = radius*(.67+.15*Math.sin(phase));
         const cx = x+Math.cos(j*2.1+phase*.12)*radius*.23;
         const cy = y+Math.sin(j*2.1+phase*.12)*radius*.23;
         const gradient = this.ctx.createRadialGradient(cx,cy,0,cx,cy,r);
@@ -66,8 +61,6 @@ export class GlassWiping {
         gradient.addColorStop(1, `rgba(${red},${green},0,0)`);
         this.ctx.fillStyle = gradient;
         this.ctx.fillRect(cx-r,cy-r,r*2,r*2);
-        this.artworkCtx.fillStyle = gradient;
-        this.artworkCtx.fillRect(cx-r,cy-r,r*2,r*2);
       }
     }
     this.active = true; this.dirty = true;

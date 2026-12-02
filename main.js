@@ -2,22 +2,23 @@ import * as THREE from 'three';
 import { SlidingWater } from './water.js';
 import { CondensationRegions } from './condensation.js';
 import { GlassWiping } from './wiping.js';
-import { HandCamera, MAX_HAND_FRAME_AGE } from './hand-camera.js';
-import { ArtworkPreview, copyRenderedPhoto } from './photo.js';
-import { GesturePen, isOneGesture, segmentCrossesRect } from './gestures.js';
+import { ArtworkResult } from './artwork-result.js';
+import { DrawingStats } from './drawing-stats.js';
+import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js';
+import './audio.js';
 
 // Fixed V2 settings shared by shader uniforms and CPU simulations.
 // slideRatio is a fraction: 20% = 0.2.
-export const parameters = Object.freeze({ density: 0.5, size: 0.8, refraction: 1, fog: 0.8, slideRatio: 0.2, speed: 2, tailLength: 0.85, streakStrength: 2,
+export const parameters = Object.freeze({ density: 0.5, size: 0.65, refraction: 1, fog: 0.8, slideRatio: 0.2, speed: 2, tailLength: 0.85, streakStrength: 2,
   regionCount: 4, regionIntensity: 0.5, regionSize: 1.4, microDensity: 0.8, regionBlur: 1,
   wipeStrength: 0.5, wipeRange: 0.5, refogSpeed: 1 });
 const status = document.querySelector('#status');
 const host = document.querySelector('#experiment');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let paused = reducedMotion;
+const paused = reducedMotion;
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' });
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
 } catch (error) {
   status.textContent = '此裝置無法啟動 WebGL，請使用支援 WebGL 的瀏覽器並啟用硬體加速。';
   throw error;
@@ -25,16 +26,6 @@ try {
 host.appendChild(renderer.domElement);
 renderer.domElement.setAttribute('aria-label', '透明水滴在霧藍玻璃上緩緩凝結');
 
-// Load the artwork before starting the renderer: no incomplete texture frames.
-async function makeBackground() {
-  const texture = await new THREE.TextureLoader().loadAsync(new URL('./assets/background.png', import.meta.url).href);
-  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.colorSpace = THREE.NoColorSpace; // Existing custom shader works in display-space.
-  texture.minFilter = texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  return texture;
-}
-const backgroundTexture = await makeBackground();
 const vertexShader = /* glsl */`
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
@@ -42,26 +33,49 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 
 const fragmentShader = /* glsl */`
 precision highp float;
+#ifndef PERF_WATER
+#define PERF_WATER 1
+#endif
+#ifndef PERF_LIGHT
+#define PERF_LIGHT 1
+#endif
+#ifndef PERF_MOTION
+#define PERF_MOTION 1
+#endif
+#ifndef PERF_FOG
+#define PERF_FOG 1
+#endif
+#ifndef PERF_WIPE
+#define PERF_WIPE 1
+#endif
+#ifndef PERF_BLUR
+#define PERF_BLUR 1
+#endif
 varying vec2 vUv;
 uniform vec2 uResolution;
 uniform sampler2D uBackground, uWater, uTracks;
-uniform float uBackgroundAspect;
-uniform float uPhoneLayout;
-// The hand tracker and mirror share one camera stream.
-uniform sampler2D uCamera;
-uniform float uCameraReady, uCameraAspect;
+uniform sampler2D uDropCache, uFineCache;
 uniform vec2 uWaterTexel;
 uniform float uStreakStrength;
-uniform float uTime, uSeed, uDensity, uSize, uRefraction, uFog;
+uniform float uSeed, uDensity, uSize, uRefraction, uFog;
 uniform vec2 uPointer;
 uniform float uTouch;
 uniform sampler2D uCondensation;
 uniform sampler2D uWipe;
+uniform bool uHasWipe;
 uniform float uMicroDensity, uRegionBlur;
+uniform vec2 uPaneScale;
+uniform float uFogGrowth;
+uniform float uSessionFog;
 
 vec2 wipeShift(vec2 uv) {
+#if PERF_WIPE
+  if (!uHasWipe) return vec2(0.0);
   vec4 field = texture2D(uWipe,clamp(uv,0.0,1.0));
   return (field.rg*2.0-1.0)*vec2(1.0,-1.0)*field.a*.009;
+#else
+  return vec2(0.0);
+#endif
 }
 
 vec2 hash22(vec2 p) {
@@ -79,29 +93,44 @@ vec4 drops(vec2 p, float scale, float layer) {
   vec2 cell = floor(grid);
   vec2 local = fract(grid);
   vec4 result = vec4(0.0);
+  float aa = max(.018, scale / uResolution.y * 2.0 / (uSize * .12));
+  float contourLimit = (1.0+aa)*1.07;
+  float reach = contourLimit*uSize*.30/.91;
+#ifndef WATER_CACHE_PASS
+  reach += uHasWipe ? .01273*scale : 0.0;
+#endif
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
       vec2 offset = vec2(float(x), float(y));
+      vec2 cellDistance = local-offset-clamp(local-offset,.18,.82);
+      if (dot(cellDistance,cellDistance) > reach*reach) continue;
       vec2 id = cell + offset;
       vec2 rnd = hash22(id + layer * 31.7);
-      float presence = step(rnd.x, uDensity * .82);
+      if (layer < 10.0 && rnd.x > uDensity*.62) continue;
       vec2 center = offset + .18 + .64 * hash22(id + 91.3 + layer);
+      if (length(local-center) > reach) continue;
       vec2 centerUv = (cell+center)/scale / vec2(uResolution.x/uResolution.y,1.0);
-      float distribution = texture2D(uCondensation,clamp(centerUv,0.0,1.0)).b;
-      if (layer < 10.0) presence = step(rnd.x,uDensity*.82*(layer<3.0 ? .55+.45*(distribution-.35)/.65 : distribution));
-      if (layer > 10.0) presence = step(rnd.x,texture2D(uCondensation,centerUv).g*.8);
+#ifndef WATER_CACHE_PASS
       center += wipeShift(centerUv)*vec2(uResolution.x/uResolution.y,1.0)*scale;
-      float cleared = texture2D(uTracks,clamp(centerUv,0.0,1.0)).r;
+#endif
       vec2 q = (local - center) / (uSize * (.065 + .235 * pow(rnd.y, 1.7)));
       q.x *= 1.0 + rnd.x * .28;
       q.y *= .91 + rnd.y * .18;
+      float qLength = length(q);
+      if (qLength > contourLimit) continue;
+      vec3 distribution = texture2D(uCondensation,clamp(centerUv,0.0,1.0)).rgb;
+      float presence = layer > 10.0 ? distribution.g*1.20 :
+        uDensity*.62*(layer<3.0 ? .55+.45*(distribution.b-.35)/.65 : distribution.b);
+      if (rnd.x > presence) continue;
       float angle = atan(q.y, q.x);
       float contour = 1.0 + .045*sin(angle*3.0+rnd.x*22.0)
                            + .025*sin(angle*5.0+rnd.y*19.0);
-      float d = length(q) / contour;
-      float aa = max(.018, scale / uResolution.y * 2.0 / (uSize * .12));
-      float mask = (1.0-smoothstep(1.0-aa, 1.0+aa, d)) * presence
-                   * (1.0-smoothstep(.12,.45,cleared));
+      float d = qLength / contour;
+      float mask = 1.0-smoothstep(1.0-aa, 1.0+aa, d);
+#if PERF_MOTION && !defined(WATER_CACHE_PASS)
+      float cleared = texture2D(uTracks,clamp(centerUv,0.0,1.0)).r;
+      mask *= 1.0-smoothstep(.12,.45,cleared);
+#endif
       float height = sqrt(max(0.0, 1.0 - min(d*d, 1.0)));
       vec2 normal = q * (.3 + .7 * pow(clamp(d,0.0,1.0), 2.0));
       if (mask > result.z) result = vec4(normal, mask, height);
@@ -111,156 +140,266 @@ vec4 drops(vec2 p, float scale, float layer) {
 }
 // Subpixel beads use isolated, jittered cells instead of extra neighbor loops.
 vec4 microDrops(vec2 p, float scale, float layer, float moisture) {
+#ifndef WATER_CACHE_PASS
   p -= wipeShift(p/vec2(uResolution.x/uResolution.y,1.0))*vec2(uResolution.x/uResolution.y,1.0);
+#endif
   vec2 grid = p*scale;
   vec2 rnd = hash22(floor(grid)+layer);
   vec2 center = .32+.36*hash22(floor(grid)+layer+19.0);
   vec2 q = (fract(grid)-center)/(.055+.12*rnd.y);
+  q.x = q.x*mix(.76,1.35,rnd.x) + q.y*(rnd.y-.5)*.33;
+  q.y *= mix(.83,1.18,rnd.y);
   float d = length(q);
   float aa = clamp(scale/uResolution.y*1.8,.06,.85);
   float mask = (1.0-smoothstep(1.0-aa,1.0+aa,d))
-    * step(rnd.x,moisture*uMicroDensity*.95);
+    * step(rnd.x,min(.75,moisture*uMicroDensity*1.24));
   return vec4(q*.65,mask*.65,sqrt(max(0.0,1.0-min(d*d,1.0))));
 }
-// Mirror once, then cover-fit without stretching faces on portrait displays.
-vec2 mirrorUv(vec2 uv) {
-  float screenAspect = uResolution.x/uResolution.y;
-  vec2 fit = screenAspect > uCameraAspect
-    ? vec2(1.0,uCameraAspect/screenAspect)
-    : vec2(screenAspect/uCameraAspect,1.0);
-  vec2 cameraUv = (uv-.5)*fit+.5;
-  cameraUv.x = 1.0-cameraUv.x;
-  return clamp(cameraUv,.001,.999);
-}
-// One local field controls clarity and film removal, including refogging.
-float wipeClarity(vec2 uv) {
-  return smoothstep(.015,.72,texture2D(uWipe,clamp(uv,0.0,1.0)).a);
-}
-vec3 reflection(vec2 uv, float cleared) {
-  // A small nine-tap soft blur remains even in wiped areas.
-  vec2 radius = vec2(1.0/uCameraAspect,1.0)*mix(.022,.0018,cleared);
-  vec3 color = texture2D(uCamera,mirrorUv(uv)).rgb*.24;
-  color += (texture2D(uCamera,mirrorUv(uv+vec2(radius.x,0.0))).rgb
-    +texture2D(uCamera,mirrorUv(uv-vec2(radius.x,0.0))).rgb
-    +texture2D(uCamera,mirrorUv(uv+vec2(0.0,radius.y))).rgb
-    +texture2D(uCamera,mirrorUv(uv-vec2(0.0,radius.y))).rgb)*.12;
-  color += (texture2D(uCamera,mirrorUv(uv+radius)).rgb
-    +texture2D(uCamera,mirrorUv(uv-radius)).rgb
-    +texture2D(uCamera,mirrorUv(uv+vec2(radius.x,-radius.y))).rgb
-    +texture2D(uCamera,mirrorUv(uv+vec2(-radius.x,radius.y))).rgb)*.07;
-  float luminance = dot(color,vec3(.2126,.7152,.0722));
-  color = mix(vec3(luminance),color,mix(.23,.48,cleared));
-  color = (color-.5)*mix(.78,1.12,cleared)+.5;
-  return mix(color*vec3(.94,.97,1.0),vec3(.43,.46,.49),mix(.10,.03,cleared));
-}
 vec3 background(vec2 uv) {
-  float aspect = uResolution.x / uResolution.y;
-  // Contain the complete artwork; clamp its edge colors into any letterboxing.
-  // Camera cover fit remains independent and shares the full glass coordinates.
-  vec2 fit = aspect > uBackgroundAspect
-    ? vec2(aspect/uBackgroundAspect,1.0)
-    : vec2(1.0,uBackgroundAspect/aspect);
-  // Cover-fit on phones: do not stretch clamped artwork edges into long bands.
-  if (uPhoneLayout > .5) fit = aspect > uBackgroundAspect
-    ? vec2(1.0,uBackgroundAspect/aspect)
-    : vec2(aspect/uBackgroundAspect,1.0);
-  vec3 base = texture2D(uBackground, clamp((uv-.5)*fit+.5, .001, .999)).rgb;
-  // Grade only the artwork, before camera compositing. White artwork maps to
-  // grey mist-blue with about 20% less luminance; preserve its printed detail.
-  float artworkLuma = dot(base,vec3(.2126,.7152,.0722));
-  base = mix(vec3(artworkLuma),base,.24)*vec3(.80,.81,.83);
-  float side = smoothstep(.24,.98,uv.x);
-  base *= mix(1.02,.78,side);
-  // A smaller, subdued pool of daylight keeps the left side softly alive.
-  vec2 lightDelta = (uv-vec2(.16,.79))*vec2(6.2,4.8);
-  base += vec3(.018,.021,.022)*exp(-dot(lightDelta,lightDelta));
-  if (uCameraReady > .5) {
-    float cleared = wipeClarity(uv);
-    base = mix(base,reflection(uv,cleared),mix(.20,.84,cleared));
-  }
-  return base; // No background exposure or side shade is applied to the camera.
-}void main() {
-  vec2 uv = vUv;
-  float aspect = uResolution.x / uResolution.y;
-  vec2 p = vec2(uv.x * aspect, uv.y);
-  vec2 moisture = texture2D(uCondensation,uv).rg;
-  float swept = texture2D(uTracks,uv).r;
-  moisture *= 1.0-smoothstep(.12,.6,swept)*.85;
-  vec4 large = drops(p, 8.0, 1.0);
-  vec4 small = drops(p, 20.0, 5.0);
-  vec4 drop = large.z > .1 ? large : small;
-  if (moisture.r > .008) {
+  vec2 pane = (uv-.5)/uPaneScale+.5;
+  return texture2D(uBackground,pane).rgb;
+}
+
+float introNoise(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  return mix(mix(hash12(cell),hash12(cell+vec2(1,0)),f.x),
+    mix(hash12(cell+vec2(0,1)),hash12(cell+vec2(1,1)),f.x),f.y);
+}
+
+// XY are the local lens normal, Z the droplet edge coverage.
+vec3 glassBead(vec2 p, float density, float salt, float cutoff) {
+  vec2 field = p*density;
+  vec2 id = floor(field)+salt;
+  vec2 offset = hash22(id);
+  float seed = hash12(id+vec2(31.8,53.6));
+  vec2 d = (fract(field)-.5-(offset-.5)*.42) *
+    vec2(1.0,mix(.65,1.26,offset.y));
+  float radius = mix(.075,.265,offset.x*offset.x);
+  vec2 n = d/radius;
+  float mask = (1.0-smoothstep(.72,1.10,length(n))) * step(cutoff,seed);
+  return vec3(clamp(n,-1.0,1.0)*mask,mask);
+}
+
+float cornerCondensation(vec2 uv) {
+  // UV points upward, so low y is the bottom of the glass.
+  vec2 fromCenter = (uv-vec2(.88,.13))/vec2(.15,.16);
+  return 1.0-smoothstep(.18,1.0,length(fromCenter));
+}
+
+vec3 fineCondensation(vec2 p, float cluster) {
+  return glassBead(p,104.0,57.3,mix(.80,.17,cluster))
+    + glassBead(p,218.0,121.0,mix(.77,.24,cluster))*.54;
+}
+
+vec4 stationaryDrop(vec2 p, vec2 moisture) {
+  vec4 drop = drops(p,8.0,1.0);
+  if (drop.z <= .1) drop = drops(p,20.0,5.0);
+  if (drop.z < .1 && moisture.r > .008) {
     vec4 medium = drops(p,34.0,13.0);
     vec4 micro = microDrops(p,78.0,23.0,moisture.g);
     vec4 fine = microDrops(p,137.0,47.0,moisture.g);
     if (fine.z > micro.z) micro = fine;
-    if (medium.z > micro.z) micro = medium;
-    if (drop.z < .1) drop = micro;
+    drop = medium.z > micro.z ? medium : micro;
   }
+  return drop;
+}
+
+void main() {
+  vec2 uv = vUv;
+  float aspect = uResolution.x / uResolution.y;
+  vec2 p = vec2(uv.x * aspect, uv.y);
+#ifdef WATER_CACHE_PASS
+  #if WATER_CACHE_PASS == 1
+    vec4 drop = stationaryDrop(p,texture2D(uCondensation,uv).rg);
+    gl_FragColor = vec4(drop.xy*.15+.5,drop.zw);
+  #else
+    vec3 beads = fineCondensation(p,cornerCondensation(uv));
+    gl_FragColor = vec4(beads.xy*.30+.5,beads.z/1.54,1.0);
+  #endif
+  return;
+#else
+  vec2 moisture = vec2(0.0);
+#if PERF_WATER || PERF_FOG
+  moisture = texture2D(uCondensation,uv).rg;
+#endif
+  vec2 tracks = vec2(0.0);
+  float mask = 0.0;
+#if PERF_WATER
+#if PERF_MOTION
+  tracks = texture2D(uTracks,uv).rg;
+  float swept = tracks.r;
+  moisture *= 1.0-smoothstep(.12,.6,swept)*.85;
+#endif
+#ifdef USE_WATER_CACHE
+  vec2 dropUv = clamp(uv-wipeShift(uv),0.0,1.0);
+  vec4 drop = texture2D(uDropCache,dropUv);
+  drop.xy = (drop.xy-.5)/.15;
+  drop.z *= 1.0-smoothstep(.12,.45,tracks.r);
+#else
+  vec4 drop = stationaryDrop(p,moisture);
+#endif
+#if PERF_MOTION
   float water = texture2D(uWater,uv).r;
-  vec2 gradient = vec2(
-    texture2D(uWater,uv+vec2(uWaterTexel.x,0.0)).r-texture2D(uWater,uv-vec2(uWaterTexel.x,0.0)).r,
-    texture2D(uWater,uv+vec2(0.0,uWaterTexel.y)).r-texture2D(uWater,uv-vec2(0.0,uWaterTexel.y)).r
-  ) / (2.0*uWaterTexel.y);
   float movingMask = smoothstep(.012,.08,water);
-  if (movingMask > .01) drop = mix(drop,vec4(-gradient*.042,1.0,water),movingMask);
+  if (movingMask > .01) {
+    vec2 gradient = vec2(
+      texture2D(uWater,uv+vec2(uWaterTexel.x,0.0)).r-texture2D(uWater,uv-vec2(uWaterTexel.x,0.0)).r,
+      texture2D(uWater,uv+vec2(0.0,uWaterTexel.y)).r-texture2D(uWater,uv-vec2(0.0,uWaterTexel.y)).r
+    ) / (2.0*uWaterTexel.y);
+    drop = mix(drop,vec4(-gradient*.042,1.0,water),movingMask);
+  }
+#endif
   vec2 normal = drop.xy;
-  float mask = drop.z;
+  mask = drop.z;
   float height = drop.w;
-  float grain = hash12(gl_FragCoord.xy * .17) - .5;
+#endif
   vec3 base = background(uv);
-  float clarity = wipeClarity(uv);
-  // Cooler translucent scattering contrasts with the graded artwork. The
-  // original moisture field supplies the irregular shape and tiny-bead detail.
-  float side = smoothstep(.24,.98,uv.x);
-  vec3 fogTint = mix(vec3(.82,.835,.85),vec3(.72,.745,.77),side);
-  vec3 fogged = mix(base, fogTint, uFog * .42);
-  // Local diffusion reduces contrast rather than painting opaque white clouds.
-  vec2 blurStep = vec2(.065/aspect,.065)*uRegionBlur;
-  vec3 diffuse = base*.28;
-  diffuse += (background(uv+blurStep)+background(uv-blurStep)
-    +background(uv+vec2(blurStep.x,-blurStep.y))
-    +background(uv+vec2(-blurStep.x,blurStep.y)))*.18;
-  vec3 film = mix(diffuse,fogTint+vec3(.035,.035,.03),min(.76,uFog*.42+.22+uRegionBlur*.18));
-  float filmAmount = min(.68,moisture.r*(.38+.95*uRegionBlur));
-  fogged = mix(fogged,film,filmAmount);
-  fogged += grain * (.008 + uFog * .018);
+  vec3 fogged = base;
+  float clarity = 0.0;
+  float mist = 0.0;
+#if PERF_WIPE
+  vec4 wipeField = uHasWipe ? texture2D(uWipe,uv) : vec4(0.0);
+  clarity = smoothstep(.013,.48,wipeField.a);
+#endif
+  const vec3 luminanceWeights = vec3(.2126,.7152,.0722);
+#if PERF_FOG
+  float grain = hash12(gl_FragCoord.xy * .17) - .5;
+  mist = introNoise(p*5.6+8.0)*.72 + introNoise(p*22.0)*.28;
+  float filmDensity = mix(.77,.55+mist*.62+moisture.r*.54,uFogGrowth);
+  float filmAmount = uFog*mix(.48,.67,uFogGrowth)*filmDensity*uSessionFog;
+#if PERF_BLUR
+  vec2 blurStep = vec2(.056/aspect,.056)*uRegionBlur*mix(.67,1.0,uFogGrowth);
+  vec3 diffuse = base*.30 + (background(uv+blurStep) + background(uv-blurStep)
+    + background(uv+vec2(blurStep.x,-blurStep.y)) + background(uv+vec2(-blurStep.x,blurStep.y)))*.175;
+#else
+  vec3 diffuse = base;
+#endif
+  diffuse = mix(diffuse,vec3(dot(diffuse,luminanceWeights)),.32);
+  vec3 fogTint = mix(vec3(.94,.95,.94),vec3(.98,.985,.975),mix(.22,mist*.54,uFogGrowth));
+  vec3 film = mix(diffuse,fogTint,.43);
+  film = mix(film,vec3(dot(film,luminanceWeights)),.12*uFogGrowth);
+  fogged = mix(base,film,filmAmount);
+  fogged += grain*(.012+filmAmount*.032);
+  if (uFogGrowth > 0.0 && uFogGrowth < 1.0) {
+    float firstFront = uv.x + .22*uv.y + .35*mist;
+    float secondFront = 1.0 - uv.x + .24*uv.y + .31*mist;
+    float firstVeil = smoothstep(uFogGrowth*2.6-.2,uFogGrowth*2.6+.07,firstFront);
+    float secondVeil = smoothstep(uFogGrowth*2.1-.33,uFogGrowth*2.1-.1,secondFront);
+    float veils = smoothstep(0.0,.10,uFogGrowth)*(.31*firstVeil+.26*secondVeil);
+    fogged = mix(fogged,mix(diffuse,vec3(.98,.985,.977),.65),veils);
+  }
+#endif
+#if PERF_WATER && PERF_MOTION
   // Support strength 2 while keeping blend weights bounded.
-  float wet = clamp(texture2D(uTracks,uv).g * uStreakStrength,0.0,1.0);
-  fogged = mix(fogged, base + vec3(.012,.017,.019), wet*.42);
+  float wet = clamp(tracks.g * uStreakStrength,0.0,1.0);
+  fogged = mix(fogged, mix(base,vec3(.60,.74,.78),.28), wet*.52);
   // Thin residual water bends the background only slightly, without white stripes.
-  fogged = mix(fogged,background(uv+vec2(wet*.002/aspect,0.0)),wet*.15);
-  // Clear only the film, preserving bead optics and existing water tracks.
-  fogged = mix(fogged,base,clarity*.97);
-  vec2 bend = normal * vec2(1.0/aspect,1.0) * .065 * uRefraction;
+  if (wet > .005) fogged = mix(fogged,background(uv+vec2(wet*.002/aspect,0.0)),wet*.15);
+#endif
+#if PERF_WIPE
+  float dampEdge = 0.0;
+  if (clarity > 0.0) {
+    float backdropLuma = dot(base,luminanceWeights);
+    // Restored color gives the clear stroke contrast against the white mist.
+    vec3 clearLight = mix(base+(base-vec3(backdropLuma))*.30,vec3(.62,.72,.73),.12);
+    dampEdge = smoothstep(.05,.31,clarity)*(1.0-smoothstep(.52,.97,clarity));
+    fogged = mix(fogged,clearLight,clarity*(1.0-dampEdge*(.14+.21*mist)));
+#if PERF_WATER && PERF_MOTION && defined(USE_WATER_CACHE)
+    // The persistent wipe field already contains the position and direction of the wet rim.
+    fogged = mix(fogged,background(uv-wipeShift(uv)*.42),dampEdge*.14);
+#endif
+  }
+#endif
+  vec2 edgeFade = smoothstep(vec2(.36),vec2(.97),abs(uv*2.0-1.0));
+  float surroundShade = (1.0-(1.0-edgeFade.x)*(1.0-edgeFade.y))
+    *.39*uFogGrowth*(1.0-.35*clarity);
+  const vec3 surroundTint = vec3(.45,.56,.57);
+  fogged = mix(fogged,surroundTint,surroundShade);
+  vec3 color = fogged;
+#if PERF_WATER
+  if (mask > 0.0) {
+  vec2 bend = normal * vec2(1.0/aspect,1.0) * .082 * uRefraction;
   vec3 refracted = background(uv + bend);
-  // Lens illumination is independent of the artwork exposure, so beads retain
-  // volume against the darker film without turning into white plastic dots.
-  refracted = mix(refracted, vec3(.72,.80,.84), .13);
-  float edge = pow(1.0-height, 3.0);
-  float shadow = clamp(dot(normal, normalize(vec2(.55,-.8))),0.0,1.0);
-  refracted *= 1.0 - edge * (.12 + .28*shadow);
+  // A blue-gray tint defines the lens against the pale film.
+  refracted = mix(mix(refracted,surroundTint,surroundShade),vec3(.59,.75,.81),.08);
+  float edge = pow(clamp(1.0-height,0.0,1.0),2.0);
+  float shadow = smoothstep(.05,.76,dot(normal,normalize(vec2(.55,-.8))));
+  refracted *= 1.0-edge*(.045+.44*shadow);
+#if PERF_LIGHT
   // A broad softbox reflection with a small, crisp upper-left glint.
   float glint = exp(-dot(normal-vec2(-.39,.48),normal-vec2(-.39,.48))*95.0);
   float softLight = exp(-dot(normal-vec2(-.3,.5),normal-vec2(-.3,.5))*12.0);
-  refracted += vec3(.80,.89,.94)*(glint*.36+softLight*.11);
-  refracted += edge * pow(max(0.0,dot(normal,normalize(vec2(-.6,.8)))),8.0)*.24;
+  float litRim = edge*smoothstep(.16,.77,dot(normal,vec2(-.60,.80)));
+  refracted = mix(refracted,vec3(.995,1.0,1.0),clamp(glint*.88+softLight*.28+litRim*.72,0.0,1.0));
+#endif
   float opacity = .84 + .13 * hash12(floor(p*91.0));
-  vec3 color = mix(fogged, refracted, mask*opacity);
+  // Soften bead refraction along the cleared stroke so background details show through.
+  color = mix(fogged, refracted, mask*opacity*mix(1.0,.16,clarity)*mix(.58,.88,uFogGrowth));
+  }
+  float cluster = cornerCondensation(uv);
+#ifdef USE_WATER_CACHE
+  vec3 fineSample = texture2D(uFineCache,uv).rgb;
+  vec3 beads = vec3((fineSample.xy-.5)/.30,fineSample.z*1.54);
+#else
+  vec3 beads = fineCondensation(p,cluster);
+#endif
+  if (beads.z > 0.0) {
+  float beadShadow = smoothstep(.25,.58,dot(beads.xy,vec2(.57,-.82)));
+  vec3 beadRefraction = mix(background(uv+beads.xy*vec2(.003/aspect,.004)),surroundTint,surroundShade);
+  float localMoisture = max(smoothstep(.025,.27,moisture.r),cluster*uFogGrowth);
+  float beadVisibility = (1.0-clarity)*(.55+.45*localMoisture);
+  color = mix(color,beadRefraction,min(beads.z,1.0)*.36*beadVisibility);
+#if PERF_LIGHT
+  float beadGlint = smoothstep(.20,.56,dot(beads.xy,vec2(-.57,.82)));
+  color += (1.0-color)*beadGlint*.64*beadVisibility;
+#endif
+  color = mix(color,vec3(.43,.61,.68),beadShadow*.35*beadVisibility);
+  }
+#endif
+#if PERF_WIPE
+  // The mask's soft shoulder and existing mist break up the wet reflection.
+  color = mix(color,vec3(.98,.995,1.0),dampEdge*mix(.52,.72,mist));
+#endif
+#if PERF_WIPE && PERF_WATER
+  if (dampEdge > .01) {
+    vec2 displaced = p+(wipeField.rg*2.0-1.0)*vec2(1.0,-1.0)*wipeField.a*.016;
+    float pooling = dampEdge*smoothstep(.30,.66,introNoise(displaced*69.0));
+    vec3 rimBead = glassBead(displaced*vec2(1.0,.83),121.0,93.0,.54);
+    vec2 lens = rimBead.xy;
+    float shade = smoothstep(.10,.66,dot(lens,vec2(.55,-.80)));
+    vec3 lensColor = background(uv+lens*vec2(.007/aspect,.009));
+    lensColor = mix(lensColor,vec3(.63,.74,.74),shade*.34);
+#if PERF_LIGHT
+    float shine = smoothstep(.19,.68,dot(lens,vec2(-.57,.82)));
+    lensColor += (1.0-lensColor)*shine*.65;
+#endif
+    color = mix(color,lensColor,pooling*min(rimBead.z,1.0)*.86);
+    color += (1.0-color)*pooling*.12;
+  }
+#endif
+#if PERF_LIGHT
   vec2 pointerDelta = (uv-uPointer)*vec2(aspect,1.0);
-  color += exp(-dot(pointerDelta,pointerDelta)*70.0)*uTouch*.035;
+  color += (1.0-color)*exp(-dot(pointerDelta,pointerDelta)*70.0)*uTouch*.22;
+#endif
   float vignette = smoothstep(.2,.9,length((uv-.5)*vec2(.8,1.0)));
-  color *= 1.0-vignette*.055*(1.0-clarity)*(1.0-mask);
+  color = mix(color,vec3(.933,.937,.91),vignette*.22*(1.0-clarity)*(1.0-mask));
   gl_FragColor = vec4(color,1.0);
+#endif
 }
 `;
 
+const backgroundTexture = new THREE.CanvasTexture(makeIntroBackdrop());
+backgroundTexture.colorSpace = THREE.NoColorSpace;
+backgroundTexture.minFilter = backgroundTexture.magFilter = THREE.LinearFilter;
+backgroundTexture.generateMipmaps = false;
 const uniforms = {
   uResolution: { value: new THREE.Vector2() }, uBackground: { value: backgroundTexture },
-  uBackgroundAspect: { value: backgroundTexture.image.width/backgroundTexture.image.height },
-  uCamera: { value: null }, uCameraReady: { value: 0 }, uCameraAspect: { value: 4/3 },
-  uTime: { value: 0 }, uSeed: { value: Math.floor(Math.random()*2000) },
+  uSeed: { value: Math.floor(Math.random()*2000) },
+  uHasWipe: { value: false },
   uPointer: { value: new THREE.Vector2(-2,-2) }, uTouch: { value: 0 },
+  uPaneScale: { value: new THREE.Vector2(1,1) }, uFogGrowth: { value: 0 }, uSessionFog: { value: 1 },
 };
 const condensation = new CondensationRegions(parameters,uniforms.uSeed.value);
 condensation.update(innerWidth/innerHeight);
@@ -274,12 +413,23 @@ for (const [name,canvas] of [['uWater',slidingWater.bodyCanvas],['uTracks',slidi
   uniforms[name] = { value: texture };
 }
 uniforms.uWaterTexel = { value: new THREE.Vector2() };
-for (const [key,value] of Object.entries(parameters)) {
-  if (key !== 'speed') uniforms[`u${key[0].toUpperCase()}${key.slice(1)}`] = { value };
+for (const key of ['density', 'size', 'refraction', 'fog', 'streakStrength', 'microDensity', 'regionBlur']) {
+  uniforms[`u${key[0].toUpperCase()}${key.slice(1)}`] = { value: parameters[key] };
 }
-const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, depthTest: false, depthWrite: false });
+const shaderOptions = { uniforms, vertexShader, fragmentShader, depthTest: false, depthWrite: false };
+const material = new THREE.ShaderMaterial({ ...shaderOptions, defines: { USE_WATER_CACHE: 1 } });
+const waterCache = ['uDropCache', 'uFineCache'].map((key, index) => {
+  const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false });
+  uniforms[key] = { value: target.texture };
+  return { target, shader: new THREE.ShaderMaterial({ ...shaderOptions, defines: { WATER_CACHE_PASS: index + 1 } }) };
+});
+let waterCacheDirty = true;
+let perf;
+let perfRedraw = false;
+const skippedMapResizes = new Set();
 const scene = new THREE.Scene();
-scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));
+const paneMesh = new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);
+scene.add(paneMesh);
 const camera = new THREE.Camera();
 let failed = false;
 renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
@@ -289,11 +439,8 @@ renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
 };
 
 const viewport = { width: 0, height: 0, ratio: 0 };
-const phoneLayout = matchMedia('(max-width: 600px) and (orientation: portrait), (max-width: 960px) and (max-height: 600px) and (orientation: landscape)');
-uniforms.uPhoneLayout = { value: phoneLayout.matches ? 1 : 0 };
 let resizePending = false;
 function resize() {
-  uniforms.uPhoneLayout.value = phoneLayout.matches ? 1 : 0;
   // Cap both DPR and total fill rate, especially on high-DPR mobile screens.
   const bounds = host.getBoundingClientRect();
   const width = Math.max(1,Math.round(bounds.width)), height = Math.max(1,Math.round(bounds.height));
@@ -303,9 +450,19 @@ function resize() {
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   renderer.getDrawingBufferSize(uniforms.uResolution.value);
-  slidingWater.resize(width/height);
-  wiping.resize(width/height);
-  if (condensation.update(width/height)) uniforms.uCondensation.value.needsUpdate = true;
+  waterCacheDirty = true;
+  if (perf?.effects.water !== false) {
+    slidingWater.resize(width/height);
+    skippedMapResizes.delete('water');
+  } else skippedMapResizes.add('water');
+  if (perf?.effects.wipe !== false) {
+    wiping.resize(width/height);
+    skippedMapResizes.delete('wipe');
+  } else skippedMapResizes.add('wipe');
+  if (perf?.effects.water !== false || perf?.effects.fog) {
+    if (condensation.update(width/height)) uniforms.uCondensation.value.needsUpdate = true;
+    skippedMapResizes.delete('fog');
+  } else skippedMapResizes.add('fog');
   uniforms.uWaterTexel.value.set(1/slidingWater.bodyCanvas.width,1/slidingWater.bodyCanvas.height);
   uniforms.uWater.value.needsUpdate = uniforms.uTracks.value.needsUpdate = true;
   // WebGL allocates immutable texture storage. A resized Canvas needs a new
@@ -317,6 +474,7 @@ function resize() {
       const texture = new THREE.CanvasTexture(canvas);
       texture.minFilter = texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = false; texture.userData.fieldSize = size;
+      perf?.watchTexture(texture, name);
       uniforms[name].value = texture; old.dispose();
     } else old.needsUpdate = true;
   }
@@ -325,426 +483,348 @@ function resize() {
 const scheduleResize = () => { resizePending = true; };
 window.addEventListener('resize', scheduleResize);
 window.addEventListener('orientationchange', scheduleResize);
-phoneLayout.addEventListener('change', scheduleResize);
 document.addEventListener('fullscreenchange', scheduleResize);
 window.visualViewport?.addEventListener('resize', scheduleResize);
-new ResizeObserver(scheduleResize).observe(host);
 new ResizeObserver(scheduleResize).observe(host);
 resize();
 
 const glass = renderer.domElement;
+const introGuide = document.querySelector('#intro-guide');
 const participation = document.querySelector('#participation');
-const participationConsent = document.querySelector('#participation-consent');
-const participationStart = document.querySelector('#participation-start');
-const cameraButton = document.querySelector('#camera-toggle');
-const clearButton = document.querySelector('#clear-strokes');
-const finishButton = document.querySelector('#finish-artwork');
-let participating = false;
-const canParticipate = () => participating;
-participationConsent.checked = false;
-participationConsent.addEventListener('change', () => {
-  participationStart.disabled = !participationConsent.checked;
-});
-participation.addEventListener('cancel', event => event.preventDefault());
-document.querySelector('#participation-form').addEventListener('submit', event => {
-  event.preventDefault();
-  if (participating || !participation.open || !participationConsent.checked) return;
-  participating = true;
-  cameraButton.disabled = clearButton.disabled = finishButton.disabled = false;
-  participation.close();
-  finishButton.focus({ preventScroll: true });
-});
-participation.showModal();
+const participationForm = document.querySelector('#participation-form');
+const consent = document.querySelector('#participation-consent');
+const startButton = document.querySelector('#participation-start');
+const replay = document.querySelector('#experience-replay');
+const clockDisplay = document.querySelector('#experience-clock');
+const countdownDisplay = document.querySelector('#preparation-countdown');
+let countdownAnimation;
+const summary = document.querySelector('#drawing-summary');
+// The result snapshots the live mask before its 20-second retention expires.
+const artwork = new ArtworkResult({ mask: wiping.canvas });
+const countdownMs = 3000;
+const drawingMs = 5000;
+const intro = createGlassIntro(reducedMotion);
+let stats;
+let phase = 'intro';
+let timer;
+let pointerId = null;
+let pointerRect;
 
-let pointerId = null, lastPoint = null;
-const gesturePen = new GesturePen();
-const cursor = document.querySelector('#gesture-cursor');
-const artwork = new ArtworkPreview({ mask: wiping.artworkCanvas, canParticipate, capturePortrait, onResetPen: () => {
-  gesturePen.reset(); cursor.hidden=true; lastPoint=null;
-  if (pointerId!==null) endStroke({pointerId});
-} });
-const blockers = [...document.querySelectorAll('.gesture-tools, .sound-toggle')];
-function paintStroke(from,to) {
-  if (artwork.blocksDrawing) return false;
-  const rect=glass.getBoundingClientRect();
-  const a={x:rect.left+from.x*rect.width,y:rect.top+from.y*rect.height};
-  const b={x:rect.left+to.x*rect.width,y:rect.top+to.y*rect.height};
-  if (blockers.some(element=>segmentCrossesRect(a,b,element.getBoundingClientRect()))) return false;
-  wiping.stroke(from,to); return true;
-}
-function pointerPoint(event) {
-  const rect = glass.getBoundingClientRect();
-  return { x:(event.clientX-rect.left)/rect.width, y:(event.clientY-rect.top)/rect.height, time:event.timeStamp };
-}
-glass.addEventListener('pointerdown',event => {
-  if (artwork.blocksDrawing || pointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
-  // CSS touch-action handles touch scrolling without cancelling native taps.
-  if (event.pointerType === 'mouse') event.preventDefault();
-  pointerId = event.pointerId; lastPoint = pointerPoint(event);
-  gesturePen.reset(); cursor.hidden=true;
-  glass.setPointerCapture(pointerId);
-  paintStroke(lastPoint,lastPoint);
-  uniforms.uPointer.value.set(lastPoint.x,1-lastPoint.y);
-  uniforms.uTouch.value = 1;
-});
-glass.addEventListener('pointermove',event => {
-  if (event.pointerId !== pointerId) return;
-  const point = pointerPoint(event);
-  const from=lastPoint||point;
-  lastPoint=paintStroke(from,point) ? point : null;
-  uniforms.uPointer.value.set(point.x,1-point.y); uniforms.uTouch.value = 1;
-});
-function endStroke(event) {
-  if (event.pointerId !== pointerId) return;
-  const id = pointerId; pointerId = null; lastPoint = null;
+function endStroke() {
+  stats?.endStroke();
+  if (pointerId === null) return;
+  const id = pointerId;
+  pointerId = null;
   if (glass.hasPointerCapture(id)) glass.releasePointerCapture(id);
 }
-for (const type of ['pointerup','pointercancel','lostpointercapture']) glass.addEventListener(type,endStroke);
-window.addEventListener('blur',() => { if (pointerId !== null) endStroke({pointerId}); });
-const pageOptions = new URLSearchParams(location.search);
-const handDebug = pageOptions.has('handDebug');
-const cameraAB = pageOptions.has('cameraAB');
-const drawDebug = document.querySelector('#gesture-draw-debug');
-const loadTestButton = document.querySelector('#hand-load-test');
-const loadStats = document.querySelector('#hand-load-stats');
-drawDebug.hidden = !handDebug;
-loadTestButton.hidden = !handDebug || cameraAB;
-loadStats.hidden = !handDebug;
-let lowAnimationLoad=false, loadStarted=performance.now(), lastLoadReport=0;
-let lastMeasuredCapture, loadRenderCount=0;
-const loadSamples=[];
-loadTestButton.addEventListener('click',()=> {
-  lowAnimationLoad=!lowAnimationLoad;
-  loadTestButton.setAttribute('aria-pressed',String(lowAnimationLoad));
-  loadTestButton.textContent=lowAnimationLoad ? '結束低動畫負載測試' : '低動畫負載測試';
-  loadStarted=performance.now(); lastLoadReport=0; loadRenderCount=0;
-  lastMeasuredCapture=undefined;
-  loadSamples.length=0;
-  loadStats.textContent='等待新影格以重新統計';
-});
-function reportHandLoad(data,timing) {
-  if (data.landmarks?.length===21) {
-    timing.poseMatches=classifyHandPose(data,handCamera.video.videoWidth/handCamera.video.videoHeight || 4/3);
-  }
-  if (data.timestamp<loadStarted) return;
-  const captureInterval=data.timestamp-lastMeasuredCapture;
-  const cadence=lastMeasuredCapture===undefined ? NaN : timing.cadence;
-  lastMeasuredCapture=data.timestamp;
-  loadSamples.push({inference:data.inferenceMs,capture:data.captureMs,captureInterval,cadence,age:timing.age,
-    pose:timing.poseMatches,inputAge:timing.inputAge,stage:data.type,stale:timing.stale,
-    delivery:Math.max(0,timing.receivedAt-data.timestamp-data.inferenceMs-data.captureMs)});
-  if (loadSamples.length>120) loadSamples.shift();
-  if (timing.receivedAt-lastLoadReport<1000) return;
-  lastLoadReport=timing.receivedAt;
-  const percentile=(key,p,samples)=> {
-    const values=samples.map(sample=>sample[key]).filter(Number.isFinite).sort((a,b)=>a-b);
-    return values.length ? Math.round(values[Math.ceil(values.length*p)-1]) : '—';
-  };
-  const stats=(key,samples=loadSamples)=>`${percentile(key,.5,samples)}/${percentile(key,.95,samples)}`;
-  const pointing=loadSamples.filter(sample=>sample.pose===true);
-  const otherPose=loadSamples.filter(sample=>sample.pose===false).length;
-  const expiredBefore=loadSamples.filter(sample=>sample.stage==='expired').length;
-  const expiredAfter=loadSamples.filter(sample=>sample.stage==='result' && sample.stale).length;
-  const fps=(1000*loadRenderCount/(timing.receivedAt-loadStarted)).toFixed(1);
-  loadStats.textContent=`${lowAnimationLoad ? '低負載' : '一般'}模式 · ${loadSamples.length} 筆 · 場景 ${fps} FPS · 中位數/P95（ms） · 推論 ${stats('inference')} · 擷取 ${stats('capture')} · 傳遞與等待 ${stats('delivery')} · 擷取間隔 ${stats('captureInterval')} · 回傳間隔 ${stats('cadence')} · 來源影格年齡 ${stats('age')} · 開始推論時 ${stats('inputAge')} · 原始食指符合 ${pointing.length}（其中過期 ${pointing.filter(sample=>sample.stale).length}） · 姿勢不符 ${otherPose} · 推論前／後過期 ${expiredBefore}/${expiredAfter} · 原始食指推論 ${stats('inference',pointing)}`;
-}
-function classifyHandPose(data,videoAspect) {
-  // MediaPipe normalized x and z use image width. Convert y to the same scale.
-  return Boolean(data.landmarks) && (isOneGesture(data.world) ||
-    isOneGesture(data.landmarks.map(point=>({...point,y:point.y/videoAspect}))));
-}
-let previousTip, handStrokeCalls=0, drawDebugSummary='', drawDebugTiming='';
-let handDotCalls=0, handLineCalls=0, handRejectedLines=0, lastHandBreak='—';
-let latestHandPaintFrame;
-function reportHandDrawing(tip, poseMatches, reason) {
-  if (!handDebug) return;
-  const valid=tip && Number.isFinite(tip.x) && Number.isFinite(tip.y);
-  const position=valid ? `${tip.x.toFixed(3)}, ${tip.y.toFixed(3)}` : '—';
-  const movement=valid && previousTip
-    ? Math.hypot(tip.x-previousTip.x,tip.y-previousTip.y)>.001 ? '有變動' : '無明顯變動'
-    : '等待比較';
-  previousTip=valid ? tip : undefined;
-  const pose=poseMatches===undefined ? '—' : poseMatches ? '符合' : '不符合';
-  drawDebugSummary=`食指畫布座標 ${position}（${movement}） · 姿勢 ${pose}`;
-  showHandDrawing(reason);
-}
-function showHandDrawing(reason) {
-  if (handDebug) drawDebug.textContent=`${drawDebugSummary} · 擦霧呼叫 ${handStrokeCalls} 次 · 單點 ${handDotCalls} 次 · 連線 ${handLineCalls} 次 · 拒絕連線 ${handRejectedLines} 次 · 上次原因 ${lastHandBreak} · ${reason}${drawDebugTiming}`;
-}
-const handCamera = new HandCamera({
-  button:cameraButton,status:document.querySelector('#gesture-status'),canStart:canParticipate,
-  debug:handDebug ? document.querySelector('#gesture-debug') : null,
-  onTiming:reportHandLoad,
-  onReset:(reason='等待攝影機影格',stale=false)=> {
-    artwork.interruptYa();
-    if (stale) gesturePen.loseTracking('missing','stale-frame');
-    else gesturePen.reset();
-    cursor.hidden=true;
-    reportHandDrawing(null,undefined,reason);
-  },
-  onResult:(data,timing)=> {
-    const receivedAt=performance.now();
-    // Match the cover crop used by mirrorUv; keep raw points for gesture classification.
-    const videoAspect = handCamera.video.videoWidth/handCamera.video.videoHeight || 4/3;
-    if (pointerId===null && artwork.observeYa(data,videoAspect)) {
-      handCamera.setStatus('detected','YA 拍照');
-      reportHandDrawing(null,false,'YA 拍照');
-      return;
-    }
-    const glassRect = glass.getBoundingClientRect();
-    const screenAspect = glassRect.width/glassRect.height;
-    const fitX = Math.min(1,screenAspect/videoAspect);
-    const fitY = Math.min(1,videoAspect/screenAspect);
-    const screenLandmarks = data.landmarks?.map(point=>({ ...point,
-      x:(point.x-.5)/fitX+.5, y:(point.y-.5)/fitY+.5,
-    }));
-    const poseMatches=timing?.poseMatches ?? classifyHandPose(data,videoAspect);
-    const index=screenLandmarks?.[8];
-    const tip=index && {x:1-index.x,y:index.y};
-    if (pointerId!==null || artwork.blocksDrawing) {
-      gesturePen.reset(); cursor.hidden=true;
-      const reason=pointerId!==null ? '滑鼠或觸控正在繪畫' : '尚未開始參與或作品預覽中';
-      handCamera.setStatus(data.landmarks ? 'detected' : 'missing',reason);
-      reportHandDrawing(tip,poseMatches,reason);
-      return;
-    }
-    const result=gesturePen.process(screenLandmarks,data.world,data.timestamp,data.hand,undefined,poseMatches,receivedAt);
-    if (result.point?.time===data.timestamp) latestHandPaintFrame={time:data.timestamp,sourceAt:data.sourceAt ?? data.timestamp};
-    const hint = {
-      pose:'請伸直食指並收起中指、無名指、小指',
-      outside:'請把食指移到玻璃中央',
-      stabilizing:'食指已辨識，請平穩移動',
-      'hand-change':'左右手判定改變，改為單點擦霧',
-      'sample-gap':'食指座標間隔過長，改為單點擦霧',
-      'position-jump':'食指座標跳動過大，改為單點擦霧',
-      'tracking-loss':'手部遺失，連線中斷',
-      'uncertain-hand':'間隔較長且手別未確認，改為單點擦霧',
-      'sparse-motion':'間隔較長且位移過大，改為單點擦霧',
-      stationary:'移動幅度低於防抖範圍',
-    };
-    handCamera.setStatus(result.state, hint[result.reason]);
-    const reason=hint[result.reason] || (result.point ? '等待下一次畫面落筆' : '模型未回傳手部關鍵點');
-    if (result.rejected) {
-      handRejectedLines++;
-      lastHandBreak=reason;
-    }
-    reportHandDrawing(tip,screenLandmarks ? poseMatches : undefined,reason);
-    if (!result.point) cursor.hidden=true;
-  },
-});
 
-function renderHandStroke(now) {
-  const segment=gesturePen.advance(now);
-  if (!segment) return;
-  const sourceAt=latestHandPaintFrame?.time===segment.point.time ? latestHandPaintFrame.sourceAt : segment.point.time;
-  if (now-sourceAt>MAX_HAND_FRAME_AGE) {
-    gesturePen.loseTracking('missing','stale-frame'); cursor.hidden=true;
-    showHandDrawing('落筆前影格已過期');
+function reportStats() {
+  const result = stats.summary();
+  const seconds = ms => `${(ms / 1000).toFixed(2)} 秒`;
+  const values = [
+    result.firstStrokeMs === null ? '未落筆' : seconds(result.firstStrokeMs),
+    String(result.strokeCount),
+    `${(result.repeatRatio * 100).toFixed(2)}%`,
+    seconds(result.drawingMs),
+    seconds(result.pauseMs),
+    `${(result.coverage * 100).toFixed(2)}% 的霧`,
+  ];
+  summary.querySelectorAll('dd').forEach((value, index) => { value.textContent = values[index]; });
+  artwork.show(result.strokeCount > 0 && (!perf || wiping.active));
+}
+
+function updateSession() {
+  clearTimeout(timer);
+  const now = performance.now();
+  if (now >= stats.end) {
+    phase = 'result';
+    endStroke();
+    clockDisplay.hidden = true;
+    replay.hidden = false;
+    reportStats();
     return;
   }
-  if (!paintStroke(segment.from,segment.point)) {
-    gesturePen.reset(); cursor.hidden=true;
-    handCamera.setStatus('detected','請移到玻璃繪畫區');
-    if (segment.from!==segment.point) {
-      handRejectedLines++;
-      lastHandBreak='筆畫落在或跨過操作面板';
+  const waiting = now < stats.start;
+  phase = waiting ? 'countdown' : 'drawing';
+  const remaining = (waiting ? stats.start : stats.end) - now;
+  const seconds = Math.ceil(remaining / 1000);
+  clockDisplay.hidden = waiting;
+  countdownDisplay.hidden = !waiting;
+  if (waiting && countdownDisplay.textContent !== String(seconds)) {
+    countdownDisplay.textContent = seconds;
+    countdownAnimation?.cancel();
+    if (!reducedMotion) {
+      countdownAnimation = countdownDisplay.animate([
+        { opacity: 0, scale: .87 },
+        { opacity: 1, scale: 1, offset: .23 },
+        { opacity: .94, scale: 1.035, offset: .72 },
+        { opacity: 0, scale: 1.10 },
+      ], { duration: 1000, fill: 'both', easing: 'ease-in-out' });
+      countdownAnimation.currentTime = seconds * 1000 - remaining;
     }
-    showHandDrawing('筆劃落在或跨過操作面板，已中斷');
-    return;
   }
-  handStrokeCalls++;
-  if (segment.from===segment.point) handDotCalls++;
-  else handLineCalls++;
-  const rect=glass.getBoundingClientRect();
-  const x=rect.left+segment.point.x*rect.width;
-  const y=rect.top+segment.point.y*rect.height;
-  cursor.style.transform=`translate3d(${x}px,${y}px,0)`;
-  cursor.hidden=false;
-  return segment.point;
+  if (!waiting) clockDisplay.textContent = `剩餘 ${seconds} 秒`;
+  timer = setTimeout(updateSession, remaining - (seconds - 1) * 1000);
 }
-// VideoTexture follows the existing video; no extra getUserMedia or inference copy.
-const reflectionTexture = new THREE.VideoTexture(handCamera.video);
-reflectionTexture.minFilter = reflectionTexture.magFilter = THREE.LinearFilter;
-reflectionTexture.generateMipmaps = false;
-reflectionTexture.colorSpace = THREE.NoColorSpace; // Match the existing shader's display-space palette.
-uniforms.uCamera.value = reflectionTexture;
 
-const cameraABToggle = document.querySelector('#camera-ab-toggle');
-const cameraABStats = document.querySelector('#camera-ab-stats');
-let cameraPriority=true, newestVideoFrame, lastRenderedVideoFrame, uploadedVideoFrame, cameraABWindow;
-function resetCameraAB(now) {
-  cameraABWindow={start:now,lastReport:now,video:{},person:{},scene:{},latencies:[],fallbackClock:false};
+function resetGlass() {
+  wiping.reset();
+  slidingWater.clearWipeWater();
+  uniforms.uTouch.value = 0;
 }
-function recordCameraAB(path,now,count=1) {
-  if (!cameraABWindow) return;
-  const series=cameraABWindow[path];
-  if (series.last!==undefined) {
-    const gap=now-series.last;
-    series.longest=Math.max(series.longest || 0,gap);
-    if (gap>=150) series.stalls=(series.stalls || 0)+1;
+
+function startSession() {
+  clearTimeout(timer);
+  endStroke();
+  artwork.reset();
+  if (phase !== 'expanding') resetGlass();
+  summary.querySelectorAll('dd').forEach(value => { value.textContent = ''; });
+  replay.hidden = true;
+  countdownDisplay.textContent = '';
+  const start = performance.now() + countdownMs;
+  stats = new DrawingStats(start, start + drawingMs);
+  updateSession();
+}
+
+consent.checked = false;
+consent.addEventListener('change', () => { startButton.disabled = !consent.checked; });
+participationForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (phase !== 'consent' || !consent.checked) return;
+  phase = 'expanding';
+  startButton.disabled = true;
+  consent.disabled = true;
+  participation.inert = true;
+  resetGlass();
+  const expansion = intro.expand();
+  if (!reducedMotion) {
+    await participation.animate([{ opacity: 1 }, { opacity: 0, scale: 1.06 }], {
+      duration: 450, easing: 'ease-in', fill: 'forwards',
+    }).finished;
   }
-  series.last=now;
-  series.count=(series.count || 0)+count;
+  participation.hidden = true;
+  await expansion;
+  startSession();
+});
+replay.addEventListener('click', startSession);
+
+function pointerPoint(event, rect) {
+  const x = (event.clientX - rect.left) / rect.width;
+  const y = (event.clientY - rect.top) / rect.height;
+  if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+  return { x, y, time: event.timeStamp };
 }
-if (cameraAB && typeof handCamera.video.requestVideoFrameCallback==='function') {
-  cameraABToggle.hidden=cameraABStats.hidden=false;
-  resetCameraAB(performance.now());
-  cameraABToggle.addEventListener('click',()=> {
-    cameraPriority=!cameraPriority;
-    cameraABToggle.setAttribute('aria-pressed',String(cameraPriority));
-    cameraABToggle.textContent=cameraPriority ? '切換至 A：原有合成排程' : '切換至 B：人物更新優先';
-    resetCameraAB(performance.now());
-    cameraABStats.textContent='等待新的影格統計';
-  });
-  reflectionTexture.onUpdate=()=> { uploadedVideoFrame=newestVideoFrame; };
-  handCamera.video.addEventListener('playing',()=>resetCameraAB(performance.now()));
-  document.addEventListener('visibilitychange',()=>resetCameraAB(performance.now()));
-} else if (cameraAB) {
-  cameraABStats.hidden=false;
-  cameraABStats.textContent='此瀏覽器不支援攝影機影格回呼，A/B 測試無法使用。';
+
+function paint(from, to) {
+  perf?.input(to.time);
+  paintGlass(from, to);
+  if (perf?.effects.light !== false) {
+    uniforms.uPointer.value.set(to.x, 1 - to.y);
+    uniforms.uTouch.value = 1;
+  }
 }
-if (typeof handCamera.video.requestVideoFrameCallback==='function') {
-  const observeVideo=(now,metadata)=> {
-    const captureTime=metadata.captureTime;
-    const captureClock=Number.isFinite(captureTime);
-    newestVideoFrame={source:captureClock ? captureTime : metadata.presentationTime,captureClock};
-    if (cameraABWindow && !document.hidden) {
-      const series=cameraABWindow.video;
-      const presented=metadata.presentedFrames;
-      const count=Number.isFinite(presented) && Number.isFinite(series.presented) ? Math.max(1,presented-series.presented) : 1;
-      recordCameraAB('video',now,count);
-      series.presented=presented;
+
+function paintGlass(from, to) {
+  if (perf?.effects.wipe === false) return;
+  wiping.stroke(from, to);
+  if (!paused && motionEnabled()) slidingWater.nudge(from, to, true);
+}
+
+glass.addEventListener('pointerdown', event => {
+  if (phase === 'countdown' && event.timeStamp >= stats.start) updateSession();
+  if (phase !== 'drawing' || failed || pointerId !== null || event.button !== 0 ||
+      event.timeStamp < stats.start || event.timeStamp >= stats.end) return;
+  pointerRect = glass.getBoundingClientRect();
+  const point = pointerPoint(event, pointerRect);
+  if (!point) return;
+  glass.setPointerCapture(event.pointerId);
+  pointerId = event.pointerId;
+  stats.begin(point);
+});
+
+function movePointer(event) {
+  if (event.pointerId !== pointerId) return;
+  const samples = event.getCoalescedEvents?.();
+  for (const sample of samples?.length ? samples : [event]) {
+    const point = pointerPoint(sample, pointerRect);
+    if (!point) {
+      endStroke();
+      return;
     }
-    handCamera.video.requestVideoFrameCallback(observeVideo);
-  };
-  handCamera.video.requestVideoFrameCallback(observeVideo);
-  handCamera.video.addEventListener('emptied',()=> {
-    newestVideoFrame=uploadedVideoFrame=undefined;
-    if (cameraABWindow) resetCameraAB(performance.now());
-  });
-}
-
-function showCameraAB(now) {
-  const sample=cameraABWindow;
-  if (!sample || now-sample.lastReport<1000) return;
-  sample.lastReport=now;
-  const elapsed=(now-sample.start)/1000;
-  const fps=series=>((series.count || 0)/elapsed).toFixed(1);
-  const gap=series=>`${Math.round(series.longest || 0)} ms／${series.stalls || 0} 次`;
-  const latencies=sample.latencies.slice().sort((a,b)=>a-b);
-  const percentile=p=>latencies.length ? Math.round(latencies[Math.ceil(latencies.length*p)-1]) : '—';
-  const source=sample.fallbackClock ? '來源影格（含 video 提交時間）' : '攝影機來源影格';
-  cameraABStats.textContent=`${cameraPriority ? 'B 人物優先' : 'A 原排程'} · 原始 video ${fps(sample.video)} · 玻璃人物 ${fps(sample.person)} · WebGL ${fps(sample.scene)} FPS · ${source}至 WebGL 送出 ${percentile(.5)}/${percentile(.95)} ms（中位數/P95） · 最長間隔／≥150 ms 次數：video 回呼 ${gap(sample.video)}、人物 ${gap(sample.person)}、WebGL ${gap(sample.scene)}`;
-}
-
-function syncCamera() {
-  const video = handCamera.video;
-  const liveTrack = handCamera.stream?.getVideoTracks().some(track=>track.readyState==='live');
-  uniforms.uCameraReady.value = liveTrack && video.readyState >= 2 && video.videoWidth > 0 ? 1 : 0;
-  if (uniforms.uCameraReady.value) uniforms.uCameraAspect.value = video.videoWidth/video.videoHeight;
-}
-
-async function capturePortrait() {
-  const logo = document.querySelector('.brand-logo');
-  if (!logo.naturalWidth) await logo.decode();
-  const cameraActive = handCamera.stream?.getVideoTracks().some(track=>
-    track.readyState==='live' && track.enabled && !track.muted);
-  syncCamera();
-  if (!cameraActive || handCamera.video.paused) uniforms.uCameraReady.value = 0;
-  const gl = renderer.getContext();
-  if (failed || gl.isContextLost()) throw new Error('圖形畫面暫時無法擷取。');
-
-  // Use the same shader and its camera fitting. Include the saved strokes even after live refogging.
-  const liveWipe = uniforms.uWipe.value;
-  const artworkWipe = new THREE.CanvasTexture(wiping.artworkCanvas);
-  artworkWipe.minFilter = liveWipe.minFilter;
-  artworkWipe.magFilter = liveWipe.magFilter;
-  artworkWipe.generateMipmaps = false;
-  uniforms.uWipe.value = artworkWipe;
-  try {
-    if (uniforms.uCameraReady.value) reflectionTexture.needsUpdate = true;
-    renderer.render(scene,camera);
-    if (failed || gl.isContextLost()) throw new Error('圖形畫面暫時無法擷取。');
-    return copyRenderedPhoto(glass, logo);
-  } finally {
-    uniforms.uWipe.value = liveWipe;
-    artworkWipe.dispose();
+    stats.move(point, paint);
   }
 }
+glass.addEventListener('pointermove', movePointer);
+glass.addEventListener('pointerup', event => {
+  if (event.pointerId !== pointerId) return;
+  movePointer(event);
+  endStroke();
+});
+for (const type of ['pointercancel', 'lostpointercapture']) {
+  glass.addEventListener(type, event => { if (event.pointerId === pointerId) endStroke(); });
+}
+window.addEventListener('blur', endStroke);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) endStroke();
+  if (phase === 'countdown' || phase === 'drawing') updateSession();
+});
 
-clearButton.addEventListener('click',()=> {
-  if (!canParticipate()) return;
-  artwork.retry(); wiping.reset();
-  if (handCamera.running) handCamera.setStatus('missing','筆觸已清除');
+glass.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  failed = true;
+  endStroke();
+  status.hidden = false;
+  status.textContent = '圖形連線暫時中斷，正在等待恢復…';
 });
-window.addEventListener('blur',()=> { gesturePen.reset(); cursor.hidden=true; });
-renderer.domElement.addEventListener('webglcontextlost',event => {
-  event.preventDefault(); failed = true; gesturePen.reset(); cursor.hidden=true;
-  status.hidden = false; status.textContent = '圖形連線暫時中斷，正在等待恢復…';
+glass.addEventListener('webglcontextrestored', () => {
+  failed = false;
+  status.hidden = true;
+  viewport.width = 0;
+  scheduleResize();
 });
-renderer.domElement.addEventListener('webglcontextrestored',() => { failed = false; status.hidden = true; viewport.width=0; scheduleResize(); });
 
 let previous = performance.now();
-let lastFrame = 0;
+let nextFrame = previous;
+let lastWipeFrame = -Infinity;
+let waterReady = false;
+const frameInterval = 1000 / 60;
+function motionEnabled() {
+  return perf?.effects.water !== false && perf?.effects.motion !== false;
+}
+
+function paintWater(frameTime, prioritizeWipe) {
+  if (!motionEnabled()) return false;
+  const changed = slidingWater.paint(frameTime, prioritizeWipe);
+  if (changed) uniforms.uWater.value.needsUpdate = true;
+  if (slidingWater.tracksPainted) uniforms.uTracks.value.needsUpdate = true;
+  return changed || slidingWater.tracksPainted;
+}
+
+function advanceWater(delta, prioritizeWipe) {
+  slidingWater.update(paused ? 0 : delta * parameters.speed);
+  return paintWater(undefined, prioritizeWipe);
+}
+
+function renderGlass() {
+  const start = perf ? performance.now() : 0;
+  if (waterCacheDirty && perf?.effects.water !== false) {
+    const { x, y } = uniforms.uResolution.value;
+    // Cache lens geometry in GPU memory. Color and refraction are still evaluated
+    // against the current glass lighting, wipe field and moving drops.
+    try {
+      for (const { target, shader } of waterCache) {
+        target.setSize(x, y);
+        renderer.setRenderTarget(target);
+        paneMesh.material = shader;
+        renderer.render(scene, camera);
+      }
+      waterCacheDirty = false;
+    } finally {
+      renderer.setRenderTarget(null);
+      paneMesh.material = material;
+    }
+  }
+  renderer.render(scene, camera);
+  perf?.frame(start, performance.now());
+}
+
 function animate(now) {
   requestAnimationFrame(animate);
-  if (document.hidden || failed) { previous = now; return; }
-  artwork.updateYa(now);
+  if (document.hidden || failed) { previous = nextFrame = now; return; }
+  perf?.tick(now, phase);
+  let resized = false;
   if (resizePending) {
-    resizePending=false;
+    resizePending = false;
     if (resize()) {
-      if (pointerId!==null) endStroke({pointerId});
-      gesturePen.reset(); lastPoint=null; cursor.hidden=true;
-      previous=now; lastFrame=0;
+      resized = true;
+      endStroke();
+      previous = now;
+      nextFrame = now;
     }
   }
-  // 30 fps mobile / 45 fps desktop; no expensive postprocessing or shadow maps.
-  const frameInterval = lowAnimationLoad ? 125 : viewport.width <= 600 ? 1000/30 : 1000/45;
-  const animationDue = now-lastFrame >= frameInterval;
-  const cameraFrameDue = cameraPriority && !lowAnimationLoad && newestVideoFrame && newestVideoFrame!==lastRenderedVideoFrame &&
-    handCamera.video.readyState>=2 && !handCamera.video.paused;
-  // Present new hand input on the next browser frame, even between animation updates.
-  const handPoint = renderHandStroke(performance.now());
-  if (!animationDue && !handPoint && !cameraFrameDue && !(lowAnimationLoad && wiping.dirty)) return;
-  let delta = 0;
-  if (animationDue) {
-    delta = Math.min((now-previous)/1000,.1);
-    previous = now; lastFrame = now;
-    if (!lowAnimationLoad) {
-      if (!paused) uniforms.uTime.value += delta * parameters.speed;
-      if (condensation.update(viewport.width/viewport.height)) uniforms.uCondensation.value.needsUpdate = true;
-      slidingWater.update(paused ? 0 : delta * parameters.speed);
-      if (slidingWater.paint()) {
-        uniforms.uWater.value.needsUpdate = uniforms.uTracks.value.needsUpdate = true;
-      }
+  if (now + .25 < nextFrame) {
+    // Static presentation can submit a due water map without waiting for the
+    // next simulation tick. Keep a single render budget during a gesture.
+    if (!paused && uniforms.uFogGrowth.value === 1 && pointerId === null &&
+        uniforms.uTouch.value === 0 && now - lastWipeFrame > 50) {
+      const frameTime = slidingWater.time + Math.min((now - previous) / 1000, .1) * parameters.speed;
+      if (paintWater(frameTime)) renderGlass();
     }
-    uniforms.uTouch.value *= Math.exp(-delta*2.5);
+    return;
   }
-  if (wiping.update(delta)) uniforms.uWipe.value.needsUpdate = true;
-  syncCamera();
-  const previousUpload=uploadedVideoFrame;
-  renderer.render(scene,camera);
-  lastRenderedVideoFrame=newestVideoFrame;
-  if (cameraABWindow) {
-    const submittedAt=performance.now();
-    recordCameraAB('scene',submittedAt);
-    if (uploadedVideoFrame && uploadedVideoFrame!==previousUpload) {
-      recordCameraAB('person',submittedAt);
-      if (!uploadedVideoFrame.captureClock) cameraABWindow.fallbackClock=true;
-      const latency=Math.max(0,submittedAt-uploadedVideoFrame.source);
-      if (Number.isFinite(latency)) cameraABWindow.latencies.push(latency);
-      if (cameraABWindow.latencies.length>120) cameraABWindow.latencies.shift();
+  // Carry fractional refresh intervals forward, rather than rounding up at each frame.
+  nextFrame = now + frameInterval - (now - nextFrame) % frameInterval;
+  const delta = Math.min((now - previous) / 1000, .1);
+  previous = now;
+  const prioritizeWipe = phase === 'drawing' && (wiping.dirty || perf?.pendingInput);
+  let waterChanged = waterReady;
+  waterReady = false;
+  if (!prioritizeWipe && motionEnabled()) waterChanged = advanceWater(delta, false) || waterChanged;
+  const touchChanged = uniforms.uTouch.value > 0;
+  if (touchChanged) {
+    uniforms.uTouch.value *= Math.exp(-delta * 2.5);
+    if (uniforms.uTouch.value < .005) uniforms.uTouch.value = 0;
+  }
+  const wipeChanged = perf?.effects.wipe !== false && wiping.update(delta);
+  if (wipeChanged) {
+    uniforms.uWipe.value.needsUpdate = true;
+    lastWipeFrame = now;
+  }
+  uniforms.uHasWipe.value = perf?.effects.wipe !== false && wiping.active;
+  const fog = intro.update(now, viewport.width, viewport.height, uniforms.uPaneScale.value);
+  const fogStart = .32;
+  let sessionFog = 1;
+  const animateFog = !reducedMotion && perf?.effects.fog !== false;
+  if (animateFog && phase === 'expanding') {
+    const t = Math.max(0, (fog - .66) / .34);
+    sessionFog = 1 - (1 - fogStart) * t * t * (3 - 2 * t);
+  } else if (animateFog && phase === 'countdown') {
+    const t = Math.min(1, Math.max(0, 1 - (stats.start - now) / countdownMs));
+    sessionFog = fogStart + (1 - fogStart) * t * t * (3 - 2 * t);
+  }
+  if (resized || waterChanged || wipeChanged || touchChanged || fog !== uniforms.uFogGrowth.value ||
+      sessionFog !== uniforms.uSessionFog.value ||
+      !status.hidden || perfRedraw || perf?.pendingInput) {
+    uniforms.uFogGrowth.value = fog;
+    uniforms.uSessionFog.value = sessionFog;
+    renderGlass();
+    perfRedraw = false;
+    status.hidden = true;
+  }
+  // Submit the newest wipe before spending CPU time preparing the next water map.
+  if (prioritizeWipe && motionEnabled()) waterReady = advanceWater(delta, true);
+}
+if (new URLSearchParams(location.search).get('perf') === '1') {
+  const { createPerfPanel } = await import('./perf.js');
+  perf = createPerfPanel((effect, enabled) => {
+    material.defines[`PERF_${effect.toUpperCase()}`] = enabled ? 1 : 0;
+    material.needsUpdate = true;
+    if (effect === 'blur') document.body.classList.toggle('perf-no-blur', !enabled);
+    if (effect === 'light' && !enabled) uniforms.uTouch.value = 0;
+    // Restore maps whose resize was skipped while disabled.
+    if (enabled && (skippedMapResizes.has(effect) || (effect === 'water' && skippedMapResizes.has('fog')))) {
+      viewport.width = 0;
+      scheduleResize();
     }
-    showCameraAB(submittedAt);
+    perfRedraw = true;
+  });
+  for (const key of ['uBackground', 'uCondensation', 'uWater', 'uTracks', 'uWipe']) {
+    perf.watchTexture(uniforms[key].value, key);
   }
-  if (handDebug) loadRenderCount++;
-  if (handDebug && handPoint) {
-    const submittedAt=performance.now();
-    drawDebugTiming=` · 上次落筆：結果至送出畫面 ${Math.round(submittedAt-handPoint.receivedAt)} ms · 擷取至送出畫面 ${Math.round(submittedAt-handPoint.time)} ms`;
-    showHandDrawing('已呼叫擦霧');
-  }
-  if (!failed) status.hidden = true;
 }
 requestAnimationFrame(animate);
-
+await intro.wordmarkComplete;
+phase = 'wiping-intro';
+const introGlass = document.querySelector('#glass-intro');
+introGlass.classList.add('is-wipeable');
+introGuide.hidden = false;
+participation.hidden = false;
+intro.enableWiping(() => {
+  phase = 'consent';
+  const revealFocused = introGuide.contains(document.activeElement);
+  introGuide.hidden = true;
+  participation.inert = false;
+  participationForm.hidden = false;
+  if (revealFocused) document.querySelector('#participation-title').focus();
+}, paintGlass);
 

@@ -35,6 +35,9 @@ export class SlidingWater {
     this.randomState = seed+1;
     this.time = 0;
     this.drops = [];
+    this.nudgedDrops = [];
+    this.nudgeAfter = 0;
+    this.edgeTravel = 0;
     this.segments = [];
     this.merges = 0;
     this.spawnCount = 0;
@@ -42,6 +45,9 @@ export class SlidingWater {
     this.layoutKey = '';
     this.dirty = true;
     this.lastPaint = -1;
+    this.nextBodyPaint = 0;
+    this.nextTrackPaint = 0;
+    this.hadTracks = false;
     this.makeCondensation();
   }
 
@@ -50,6 +56,10 @@ export class SlidingWater {
       // Preserve normalized horizontal positions when rotating a phone.
       const ratio = aspect/this.aspect;
       for (const drop of this.drops) { drop.x *= ratio; drop.anchorX *= ratio; drop.lastX *= ratio; }
+      for (const drop of this.nudgedDrops) {
+        drop.x *= ratio; drop.startX *= ratio; drop.dx *= ratio;
+        if (drop.traceX !== undefined) drop.traceX *= ratio;
+      }
       for (const segment of this.segments) { segment.x1 *= ratio; segment.x2 *= ratio; }
       this.aspect = aspect;
       this.layoutKey = '';
@@ -60,6 +70,7 @@ export class SlidingWater {
     this.bodyCanvas.width = this.trackCanvas.width = Math.max(1,Math.round(h*aspect));
     this.makeCondensation();
     this.dirty = true;
+    this.lastPaint = -1;
   }
 
   makeCondensation() {
@@ -86,6 +97,8 @@ export class SlidingWater {
         }
       }
     }
+    this.largeCondensation = this.condensation.filter(d => d.scale === 8);
+    this.eligibleCount = this.largeCondensation.filter(d => d.radius > .016*size).length;
   }
 
   spawn(index) {
@@ -115,19 +128,93 @@ export class SlidingWater {
     };
   }
 
+  nudge(from, to, seedEdge = false) {
+    const x = from.x * this.aspect, y = 1 - from.y;
+    const dx = to.x * this.aspect - x, dy = 1 - to.y - y;
+    const length = Math.hypot(dx, dy);
+    if (seedEdge) this.edgeTravel = Math.min(.18, this.edgeTravel + length);
+    if (this.nudgedDrops.length >= 3 || this.time < this.nudgeAfter) return;
+    if (length < .001) return;
+    if (seedEdge && this.edgeTravel < .055) return;
+    const bead = this.largeCondensation.find(candidate => {
+      if (candidate.radius < .017 * this.parameters.size ||
+          candidate.absorbedUntil > this.time || candidate.x < 0 || candidate.x > this.aspect ||
+          candidate.y < 0 || candidate.y > 1) return false;
+      const along = clamp(((candidate.x-x)*dx + (candidate.y-y)*dy)/(length*length),0,1);
+      return Math.hypot(candidate.x-x-dx*along,candidate.y-y-dy*along) < candidate.radius*1.05;
+    });
+    if (!bead) {
+      if (!seedEdge || this.edgeTravel < .055) return;
+      const side = Math.sin(x*78+y*113) > 0 ? 1 : -1;
+      const offset = .013 * side;
+      const radius = .005 + .004*Math.sin(x*35+y*46)**2;
+      const startX = clamp(x+dx*.65-dy/length*offset,radius,this.aspect-radius);
+      const startY = clamp(y+dy*.65+dx/length*offset,radius,1-radius);
+      this.nudgedDrops.push({
+        x: startX, y: startY, startX, startY, dx: offset*.19, dy: 0,
+        radius, baseRadius: radius/this.parameters.size, volume: 1, growth: 1,
+        fade: 1, nudged: true, fall: Math.min(startY-radius,.11+radius*4),
+        birth: this.time,
+      });
+      this.edgeTravel = 0;
+      this.nudgeAfter = this.time + .42;
+      this.dirty = true;
+      return;
+    }
+    const travel = Math.min(.034,bead.radius*1.35);
+    const { x: startX, y: startY, radius } = bead;
+    this.nudgedDrops.push({
+      x: startX, y: startY, startX, startY,
+      dx: clamp(startX+dx/length*travel,radius,this.aspect-radius)-startX,
+      dy: clamp(startY+dy/length*travel,radius,1-radius)-startY,
+      radius, baseRadius: radius/this.parameters.size, volume: 1, growth: 1,
+      fade: 1, nudged: true, birth: this.time,
+      fall: seedEdge ? Math.min(Math.max(0,startY-radius), radius*4) : 0,
+    });
+    bead.absorbedUntil = this.time+50;
+    this.edgeTravel = 0;
+    this.segments.push({x1:startX,y1:startY,x2:startX,y2:startY+.0001,r:radius,time:this.time,spot:true,nudged:true});
+    this.nudgeAfter = this.time+.20;
+    this.dirty = true;
+  }
+
+  clearWipeWater() {
+    this.nudgedDrops.length = 0;
+    this.edgeTravel = 0;
+    this.nudgeAfter = 0;
+    this.segments = this.segments.filter(segment => !segment.nudged);
+    this.lastPaint = -1;
+    this.dirty = true;
+  }
+
   update(dt) {
     const previousKey = this.layoutKey;
     this.makeCondensation();
     if (previousKey !== this.layoutKey) this.dirty = true;
-    const eligible = this.condensation.filter(d => d.scale === 8 && d.radius > .016*this.parameters.size).length;
     // Ratio refers to the larger beads, bounded to keep phone fill cost steady.
-    const target = this.parameters.slideRatio === 0 ? 0 : Math.min(14,Math.max(1,Math.round(eligible*this.parameters.slideRatio)));
+    const target = this.parameters.slideRatio === 0 ? 0 : Math.min(3,Math.max(1,Math.round(this.eligibleCount*this.parameters.slideRatio)));
     if (target !== this.target) { this.target = target; this.dirty = true; this.lastPaint = -1; }
     for (let i = 0; i < this.drops.length; i++) this.drops[i].retiring = i >= target;
     while (this.drops.length < target) this.drops.push(this.spawn(this.drops.length));
     if (dt <= 0) return;
     this.time += dt;
     this.dirty = true;
+    for (const drop of this.nudgedDrops) {
+      const age = this.time-drop.birth;
+      const progress = 1-Math.pow(1-clamp(age/.90,0,1),3);
+      const x = drop.startX+drop.dx*progress;
+      const y = drop.startY+drop.dy*progress-drop.fall*smooth((age-1.4)/5);
+      const traceX = drop.traceX ?? drop.startX;
+      const traceY = drop.traceY ?? drop.startY;
+      if (Math.hypot(x-traceX,y-traceY) > .006) {
+        this.segments.push({x1:traceX,y1:traceY,x2:x,y2:y,r:drop.radius,time:this.time,nudged:true});
+        drop.traceX = x;
+        drop.traceY = y;
+      }
+      drop.x = x; drop.y = y;
+      drop.fade = 1-smooth((age-(drop.fall ? 6 : 16))/3);
+    }
+    this.nudgedDrops = this.nudgedDrops.filter(drop => drop.fade > 0);
     for (const drop of this.drops) {
       drop.age += dt;
       drop.fade = clamp(drop.fade + dt*(drop.retiring ? -1 : .5),0,1);
@@ -167,30 +254,60 @@ export class SlidingWater {
       if (drop.y < -drop.radius*5) drop.retiring = true;
     }
     this.drops = this.drops.filter(drop => !(drop.retiring && drop.fade <= 0) && drop.y >= -drop.radius*5);
-    // Bounded memory: paths last 50 simulation seconds, maximum 640 segments.
-    this.segments = this.segments.filter(s => this.time-s.time < 50).slice(-640);
+    // These are short paths from existing moving drops, not trail particles.
+    let expired = Math.max(0,this.segments.length-192);
+    while (expired < this.segments.length && this.time-this.segments[expired].time >= 50) expired++;
+    if (expired) this.segments.splice(0,expired);
   }
 
-  paint() {
-    // Limit map uploads to 30 fps. Parameter changes still render while paused.
+  paint(frameTime = this.time, prioritizeWipe = false) {
+    // Drop bodies update at 30 Hz at rest, with less contention during a wipe.
     const shapeKey = `${this.parameters.size}/${this.parameters.tailLength}`;
+    this.tracksPainted = false;
     if (shapeKey !== this.shapeKey) { this.shapeKey = shapeKey; this.dirty = true; }
-    if (!this.dirty || (this.lastPaint >= 0 && this.time-this.lastPaint < 1/30 && shapeKey === this.paintedShapeKey)) return false;
+    const mapInterval = Math.max(1, this.parameters.speed ?? 1)/(prioritizeWipe ? 20 : 30);
+    const trackInterval = Math.max(1, this.parameters.speed ?? 1)/10;
+    const forced = this.lastPaint < 0 || shapeKey !== this.paintedShapeKey;
+    if (!this.dirty || (!forced && frameTime + .001 < this.nextBodyPaint)) return false;
+    const paintTracks = forced || ((this.segments.length > 0 || this.hadTracks) &&
+      frameTime + .001 >= this.nextTrackPaint);
+    this.nextBodyPaint = forced ? frameTime + mapInterval :
+      frameTime + mapInterval - (frameTime - this.nextBodyPaint) % mapInterval;
     this.lastPaint = this.time;
     this.paintedShapeKey = shapeKey;
     this.dirty = false;
     const h = this.bodyCanvas.height, w = this.bodyCanvas.width;
+    const bodies = [...this.drops, ...this.nudgedDrops].filter(drop => drop.fade > 0);
+    const rendered = bodies.map(drop => {
+      const r = drop.baseRadius*this.parameters.size*Math.cbrt(drop.volume)*drop.growth*h;
+      const tail = drop.nudged ? (drop.fall && this.time-drop.birth > 1.4 ? r*.65 : 0) :
+        r*this.parameters.tailLength*(drop.fromRegion && drop.wait > 0 ? 0 : drop.wait > 0 ? .55 : 1.65);
+      return { x: drop.x*h, y: (1-drop.y)*h, r, tail, opacity: smooth(drop.fade) };
+    });
+    const bodyKey = rendered.map(({ x, y, r, tail, opacity }) =>
+      [x, y, r, tail].map(value => Math.round(value*4)).join('/') + '/' + Math.round(opacity*255)).join('|');
+    const bodyChanged = forced || bodyKey !== this.bodyKey;
+    if (bodyChanged) {
+      this.paintBodies(rendered, w, h);
+      this.bodyKey = bodyKey;
+    }
+    if (!paintTracks) return bodyChanged;
+    this.nextTrackPaint = forced ? frameTime + trackInterval :
+      frameTime + trackInterval - (frameTime - this.nextTrackPaint) % trackInterval;
+    this.hadTracks = this.segments.length > 0;
+    this.tracksPainted = true;
+    this.paintTracks(w, h);
+    return bodyChanged;
+  }
+
+  paintBodies(rendered, w, h) {
     const ctx = this.body;
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
     // Alpha union keeps the lens dome from clipping to a flat white plateau.
     ctx.globalCompositeOperation = 'source-over';
-    for (const drop of this.drops) {
-      const r = drop.baseRadius*this.parameters.size*Math.cbrt(drop.volume)*drop.growth*h;
-      const x = drop.x*h, y = (1-drop.y)*h;
-      const opacity = smooth(drop.fade);
+    for (const { x, y, r, tail, opacity } of rendered) {
       // Canvas +y points down: keep the rounded lens below its trailing neck.
       // Only the tail uses negative y; simulation still moves the body downward.
-      const tail = r*this.parameters.tailLength*(drop.fromRegion && drop.wait > 0 ? 0 : drop.wait > 0 ? .55 : 1.65);
       ctx.save(); ctx.translate(x,y);
       if (tail > .1) {
         const gradient = ctx.createLinearGradient(0,0,0,-r-tail);
@@ -213,6 +330,9 @@ export class SlidingWater {
       ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  paintTracks(w, h) {
     const tracks = this.tracks;
     tracks.globalCompositeOperation = 'source-over'; tracks.fillStyle = '#000'; tracks.fillRect(0,0,w,h);
     tracks.globalCompositeOperation = 'lighter'; tracks.lineCap = 'round';
@@ -226,18 +346,17 @@ export class SlidingWater {
       if (!segment.spot) {
         // Deposit wetness behind the upper shoulder, along the recorded path.
         // World +y points up, so adding this offset keeps wetness above the lens.
-        const behind = segment.r*.65;
+        const behind = segment.nudged ? 0 : segment.r*.65;
         tracks.beginPath();
         tracks.moveTo(segment.x1*h,(1-segment.y1-behind)*h);
         tracks.lineTo(segment.x2*h,(1-segment.y2-behind)*h);
         // Green is a separate, much narrower and shorter-lived wet streak.
-        const wet = Math.round(100*Math.exp(-age/7));
+        const wet = Math.round((segment.nudged ? 42 : 100)*Math.exp(-age/7));
         tracks.strokeStyle = `rgb(0,${wet},0)`;
         tracks.lineWidth = Math.max(.8,segment.r*h*.24); tracks.stroke();
         tracks.strokeStyle = `rgb(0,${Math.round(wet*.2)},0)`;
         tracks.lineWidth = Math.max(1.5,segment.r*h*.48); tracks.stroke();
       }
     }
-    return true;
   }
 }

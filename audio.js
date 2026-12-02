@@ -1,82 +1,58 @@
-// One local rain track. The audio graph is created only after a visitor clicks.
-const button = document.querySelector('#sound-toggle');
-const audio = document.querySelector('#ambient-rain');
-const level = 0.15;
-const fadeSeconds = 2;
-let context, gain, source;
-let wanted = false;
-let revision = 0;
-let pauseTimer;
-let ramp = { time: 0, from: 0, to: 0 };
+﻿const trackUrl = new URL('./assets/water_ambient.mp3.mp3', import.meta.url);
+const level = .13;
+let context, starting, source;
+const activation = new AbortController();
 
-function showState(playing, error = false) {
-  button.setAttribute('aria-pressed', String(playing));
-  const label = error ? '雨聲無法播放，點擊重試' : playing ? '暫停雨聲' : '播放雨聲';
-  button.setAttribute('aria-label', label);
-  button.title = label;
+export function makeAmbientLoop(context, decoded) {
+  const length = Math.min(decoded.length, Math.round(decoded.sampleRate * 30));
+  // This recording fades in for its first few seconds. Loop a steady section.
+  const start = Math.min(6 * decoded.sampleRate, decoded.length - length);
+  const overlap = Math.min(Math.round(decoded.sampleRate * .85), Math.floor(length / 3));
+  const frames = length - overlap;
+  const loop = context.createBuffer(decoded.numberOfChannels, frames, decoded.sampleRate);
+  for (let channel = 0; channel < loop.numberOfChannels; channel++) {
+    const original = decoded.getChannelData(channel);
+    const samples = loop.getChannelData(channel);
+    samples.set(original.subarray(start, start + frames));
+    for (let i = 0; i < overlap; i++) {
+      const angle = i / Math.max(1, overlap - 1) * Math.PI / 2;
+      samples[i] = original[start + frames + i] * Math.cos(angle) + original[start + i] * Math.sin(angle);
+    }
+  }
+  return loop;
 }
 
-function fadeTo(target) {
-  const now = context.currentTime;
-  // Hold the interpolated gain when a visitor reverses an unfinished fade.
-  const progress = Math.min(1, Math.max(0, (now - ramp.time) / fadeSeconds));
-  const current = ramp.from + (ramp.to - ramp.from) * progress;
-  gain.gain.cancelScheduledValues(now);
-  gain.gain.setValueAtTime(current, now);
-  gain.gain.linearRampToValueAtTime(target, now + fadeSeconds);
-  ramp = { time: now, from: current, to: target };
+function finishActivation() {
+  if (source && context.state === 'running') activation.abort();
 }
 
-function reset(error = false) {
-  wanted = false;
-  revision++;
-  clearTimeout(pauseTimer);
-  if (gain) {
-    gain.gain.cancelScheduledValues(context.currentTime);
+function startAmbientAudio() {
+  if (!context) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    context = new AudioContext();
+  }
+  if (context.state !== 'running') void context.resume().then(finishActivation, () => {});
+  if (source || starting) return;
+  starting = (async () => {
+    const response = await fetch(trackUrl);
+    if (!response.ok) throw new Error('Water ambient audio could not be loaded');
+    const decoded = await context.decodeAudioData(await response.arrayBuffer());
+    const gain = context.createGain();
     gain.gain.setValueAtTime(0, context.currentTime);
-    ramp = { time: context.currentTime, from: 0, to: 0 };
-  }
-  audio.pause();
-  showState(false, error);
+    gain.gain.linearRampToValueAtTime(level, context.currentTime + 2);
+    gain.connect(context.destination);
+    source = context.createBufferSource();
+    source.buffer = makeAmbientLoop(context, decoded);
+    source.loop = true;
+    source.connect(gain);
+    source.start();
+    finishActivation();
+  })().catch(error => console.error('Ambient water audio could not start:', error))
+    .finally(() => { starting = null; });
 }
 
-button.addEventListener('click', async () => {
-  wanted = !wanted;
-  const request = ++revision;
-  clearTimeout(pauseTimer);
-  showState(wanted);
-  if (!wanted) {
-    if (!gain) return;
-    fadeTo(0);
-    pauseTimer = setTimeout(() => {
-      if (request === revision && !wanted) audio.pause();
-    }, fadeSeconds * 1000);
-    return;
-  }
-  try {
-    if (!context) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      context = new AudioContext();
-      gain = context.createGain();
-      gain.gain.value = 0;
-      source = context.createMediaElementSource(audio);
-      source.connect(gain).connect(context.destination);
-    }
-    // Both calls originate in the click handler, including on mobile Safari.
-    await Promise.all([context.resume(), audio.play()]);
-    if (request !== revision || !wanted) {
-      // A slow load may finish after a visitor has already requested pause.
-      if (!wanted) audio.pause();
-      return;
-    }
-    fadeTo(level);
-  } catch (error) {
-    if (request !== revision) return;
-    console.error('Rain audio could not start:', error);
-    reset(true);
-  }
-});
-
-audio.addEventListener('error', () => reset(true));
-audio.addEventListener('pause', () => { if (wanted) reset(); });
-window.addEventListener('pagehide', () => reset());
+for (const type of ['pointerdown', 'pointerup', 'keydown']) {
+  document.addEventListener(type, startAmbientAudio, { passive: true, signal: activation.signal });
+}
+startAmbientAudio();
