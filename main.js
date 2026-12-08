@@ -11,7 +11,7 @@ import './audio.js';
 // slideRatio is a fraction: 20% = 0.2.
 export const parameters = Object.freeze({ density: 0.5, size: 0.65, refraction: 1, fog: 0.8, slideRatio: 0.2, speed: 2, tailLength: 0.85, streakStrength: 2,
   regionCount: 4, regionIntensity: 0.5, regionSize: 1.4, microDensity: 0.8, regionBlur: 1,
-  wipeStrength: 0.5, wipeRange: 0.5, refogSpeed: 1 });
+  wipeStrength: 0.5, wipeRange: 1, refogSpeed: 1 });
 const status = document.querySelector('#status');
 const host = document.querySelector('#experiment');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -315,7 +315,7 @@ void main() {
   vec2 edgeFade = smoothstep(vec2(.36),vec2(.97),abs(uv*2.0-1.0));
   float surroundShade = (1.0-(1.0-edgeFade.x)*(1.0-edgeFade.y))
     *.39*uFogGrowth*(1.0-.35*clarity);
-  const vec3 surroundTint = vec3(.45,.56,.57);
+  const vec3 surroundTint = vec3(.48,.51,.55);
   fogged = mix(fogged,surroundTint,surroundShade);
   vec3 color = fogged;
 #if PERF_WATER
@@ -498,10 +498,12 @@ const clockDisplay = document.querySelector('#experience-clock');
 const countdownDisplay = document.querySelector('#preparation-countdown');
 let countdownAnimation;
 const summary = document.querySelector('#drawing-summary');
+const coverageBar = document.querySelector('#coverage-bar');
+const repeatBar = document.querySelector('#repeat-bar');
 // The result snapshots the live mask before its 20-second retention expires.
 const artwork = new ArtworkResult({ mask: wiping.canvas });
 const countdownMs = 3000;
-const drawingMs = 5000;
+const drawingMs = 3000;
 const intro = createGlassIntro(reducedMotion);
 let stats;
 let phase = 'intro';
@@ -521,14 +523,16 @@ function reportStats() {
   const result = stats.summary();
   const seconds = ms => `${(ms / 1000).toFixed(2)} 秒`;
   const values = [
+    `${(result.coverage * 100).toFixed(2)}% 的霧`,
+    `${(result.repeatRatio * 100).toFixed(2)}%`,
     result.firstStrokeMs === null ? '未落筆' : seconds(result.firstStrokeMs),
     String(result.strokeCount),
-    `${(result.repeatRatio * 100).toFixed(2)}%`,
     seconds(result.drawingMs),
     seconds(result.pauseMs),
-    `${(result.coverage * 100).toFixed(2)}% 的霧`,
   ];
   summary.querySelectorAll('dd').forEach((value, index) => { value.textContent = values[index]; });
+  coverageBar.style.setProperty('--fill', `${result.coverage * 100}%`);
+  repeatBar.style.setProperty('--fill', `${result.repeatRatio * 100}%`);
   artwork.show(result.strokeCount > 0 && (!perf || wiping.active));
 }
 

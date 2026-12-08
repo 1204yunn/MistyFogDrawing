@@ -8,7 +8,7 @@ const controls = {
 };
 
 const phases = {
-  intro: '開場動畫', 'wiping-intro': '開場擦拭', consent: '確認同意',
+  intro: '開場動畫', consent: '確認同意',
   expanding: '放大轉場', countdown: '倒數', drawing: '正式擦拭', result: '結果',
 };
 
