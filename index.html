@@ -25,17 +25,17 @@
         <stop offset=".72" stop-color="#f4faf8" stop-opacity=".24"/>
         <stop offset="1" stop-color="#ecf5f3" stop-opacity=".17"/>
       </radialGradient>
-      <linearGradient id="intro-rim" x2="0" y2="1">
-        <stop stop-color="#ffffff" stop-opacity=".62"/>
-        <stop offset=".25" stop-color="#6FC3E8" stop-opacity=".16"/>
-        <stop offset=".71" stop-color="#B9E6A3" stop-opacity=".10"/>
-        <stop offset="1" stop-color="#6FC3E8" stop-opacity=".36"/>
-      </linearGradient>
-      <linearGradient id="intro-film" x2="0" y2="1">
-        <stop stop-color="#ffffff" stop-opacity=".23"/>
-        <stop offset=".19" stop-color="#f8faf8" stop-opacity=".16"/>
-        <stop offset=".72" stop-color="#ffffff" stop-opacity=".13"/>
-        <stop offset="1" stop-color="#e6ecea" stop-opacity=".23"/>
+      <radialGradient id="intro-film" cx=".5" cy=".51" r=".56" fx=".52" fy=".53">
+        <stop stop-color="#f7f8f9" stop-opacity=".61"/>
+        <stop offset=".43" stop-color="#f3f5f6" stop-opacity=".57"/>
+        <stop offset=".68" stop-color="#e8ebee" stop-opacity=".51"/>
+        <stop offset=".84" stop-color="#d0d5da" stop-opacity=".40"/>
+        <stop offset="1" stop-color="#a9aeb3" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="intro-reflection" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".47" stop-color="#fff" stop-opacity=".78"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
       </linearGradient>
       <linearGradient id="intro-ink" x2="0" y2="1">
         <stop stop-color="#3a6e83" stop-opacity=".52"/>
@@ -55,14 +55,6 @@
         <stop offset=".78" stop-color="#809a9b" stop-opacity=".32"/>
         <stop offset="1" stop-color="#a8bcbc" stop-opacity="0"/>
       </radialGradient>
-      <g id="intro-wet-patch" fill="url(#intro-wet-lens)">
-        <path d="M-4 1C-5-2-2-4 1-3C4-3 3 0 4 2C6 5 3 8 1 8C-2 8-1 5-3 4Z"/>
-        <ellipse cx="1.5" cy="9" rx="2.6" ry="3.1"/>
-        <ellipse cx="-5.6" cy="4" rx="1.6" ry="1.9"/>
-        <ellipse cx="6" cy=".5" rx="1.3" ry="1.6"/>
-      </g>
-      <path id="intro-outflow-patch" fill="url(#intro-wet-lens)"
-        d="M-4-5C-1-7 4-5 4-2C3 1 1 3 3 5C6 8 5 13 1 14C-3 15-5 11-4 8C-3 5-6 3-5 0C-4-2-6-3-4-5Z"/>
       <pattern id="intro-wipe-beads" width="83" height="67" patternUnits="userSpaceOnUse" fill="url(#intro-wet-lens)">
         <ellipse cx="7" cy="9" rx="2.1" ry="2.6"/>
         <ellipse cx="12" cy="12" rx="1.3" ry="1.5"/>
@@ -73,9 +65,60 @@
         <ellipse cx="72" cy="19" rx="1.8" ry="2.3"/>
         <ellipse cx="76" cy="24" rx="1.4" ry="1.1"/>
       </pattern>
+      <!-- The silhouette and overlap curves follow the reference in its original coordinates. -->
+      <path id="intro-film-outline" transform="scale(.338524)" d="M 425 885 C 420 783 496 710 597 735 C 636 743 659 756 678 781 C 714 621 859 479 1035 465 C 1153 455 1219 500 1248 518 C 1266 521 1293 421 1407 361 C 1395 276 1443 194 1536 167 C 1610 145 1680 176 1714 234 C 1770 153 1857 117 1963 121 C 2063 123 2131 171 2191 239 C 2284 195 2380 195 2474 228 C 2426 146 2510 61 2587 71 C 2690 78 2740 227 2646 329 C 2614 352 2620 370 2642 415 C 2718 559 2717 728 2641 881 C 2612 939 2623 957 2648 1031 C 2667 1090 2667 1158 2656 1228 C 2643 1289 2660 1304 2692 1335 C 2826 1448 2810 1637 2714 1738 C 2600 1855 2479 1782 2410 1684 C 2386 1651 2374 1592 2370 1557 C 2282 1574 2200 1543 2142 1507 C 2056 1557 1950 1562 1859 1539 C 1840 1648 1778 1716 1704 1744 C 1578 1785 1471 1682 1442 1521 C 1407 1530 1384 1533 1358 1534 C 1346 1648 1277 1734 1173 1785 C 1082 1830 989 1836 934 1797 C 828 1835 738 1839 651 1794 C 630 1812 598 1822 545 1824 C 368 1840 231 1716 228 1521 C 223 1356 328 1241 468 1207 C 500 1200 493 1179 488 1142 C 475 1087 484 1034 504 994 C 460 1000 426 949 425 885 Z"/>
+      <g id="intro-film-lobes" transform="scale(.338524)">
+        <path d="M 649 1794 C 520 1733 476 1622 481 1515 C 485 1397 486 1307 517 1227 C 467 1139 474 1026 532 960 C 600 876 744 867 839 918 C 912 954 942 1041 973 1132 C 1002 1211 1076 1256 1121 1348 C 1194 1497 1113 1691 996 1783 C 900 1841 751 1847 649 1794 Z"/>
+        <path d="M 879 1114 C 766 1113 683 981 675 854 C 661 675 768 501 952 471 C 1098 446 1226 486 1307 588 C 1388 689 1383 829 1310 933 C 1200 1086 1032 1143 879 1114 Z"/>
+        <path d="M 858 988 C 879 885 977 796 1096 777 C 1192 760 1270 798 1326 849 C 1420 827 1545 856 1634 928 C 1744 1019 1738 1192 1682 1311 C 1621 1444 1490 1534 1355 1533 C 1228 1531 1121 1454 1061 1335 C 930 1301 852 1185 853 1055 C 851 1027 854 1005 858 988 Z"/>
+        <path d="M 1264 772 C 1209 650 1245 498 1354 415 C 1484 313 1635 287 1762 355 C 1876 414 1933 547 1914 677 C 1891 832 1781 918 1648 944 C 1484 948 1335 894 1264 772 Z" opacity=".74"/>
+        <path d="M 1689 835 C 1604 731 1588 609 1604 475 C 1625 275 1760 118 1955 121 C 2119 122 2248 258 2294 433 C 2329 578 2288 738 2183 837 C 2058 955 1816 979 1689 835 Z"/>
+        <path d="M 2019 472 C 2061 308 2164 214 2324 205 C 2490 195 2610 317 2665 458 C 2721 602 2701 759 2634 895 C 2588 990 2484 1046 2367 1053 C 2236 1063 2130 1007 2063 906 C 1981 783 1988 587 2019 472 Z"/>
+        <path d="M 2143 1505 C 2061 1566 1939 1569 1848 1542 C 1711 1500 1615 1381 1602 1219 C 1588 1036 1641 874 1767 780 C 1873 701 1982 685 2071 714 C 2145 742 2205 782 2256 859 C 2384 822 2518 863 2589 962 C 2682 1091 2682 1268 2610 1388 C 2515 1548 2299 1608 2143 1505 Z"/>
+      </g>
+      <filter id="intro-film-fuse" x="-5%" y="-8%" width="110%" height="116%">
+        <feGaussianBlur stdDeviation="1.3"/>
+      </filter>
+      <radialGradient id="intro-rear-mist-tone">
+        <stop offset=".15" stop-color="#f3f7fa" stop-opacity=".72"/>
+        <stop offset=".52" stop-color="#dce6ee" stop-opacity=".55"/>
+        <stop offset=".76" stop-color="#b5c5d2" stop-opacity=".38"/>
+        <stop offset="1" stop-color="#a6bacb" stop-opacity="0"/>
+      </radialGradient>
+      <ellipse id="intro-mist-single" rx="63" ry="51" fill="url(#intro-rear-mist-tone)"/>
+      <g id="intro-mist-pair" fill="url(#intro-rear-mist-tone)">
+        <ellipse cx="-25" cy="8" rx="57" ry="45"/>
+        <ellipse cx="29" cy="-10" rx="45" ry="38"/>
+      </g>
+      <g id="intro-rear-mist-cluster" fill="url(#intro-rear-mist-tone)">
+        <ellipse cx="-38" cy="8" rx="59" ry="46" transform="rotate(-17 -38 8)"/>
+        <ellipse cx="10" cy="-10" rx="69" ry="57" transform="rotate(12 10 -10)"/>
+        <ellipse cx="55" cy="17" rx="42" ry="37"/>
+      </g>
+      <filter id="intro-film-ripple" x="-8%" y="-10%" width="116%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".006 .009" numOctaves="1" seed="7" result="ripple"/>
+        <feDisplacementMap id="intro-film-displacement" in="SourceGraphic" in2="ripple" scale="0"
+          xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="intro-film-overlap" x="-5%" y="-8%" width="110%" height="116%">
+        <feGaussianBlur stdDeviation="3.7"/>
+      </filter>
+      <mask id="intro-film-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="650">
+        <use href="#intro-film-outline" fill="white" filter="url(#intro-film-fuse)"/>
+      </mask>
+      <filter id="intro-film-grain" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="19" result="softAlpha"/>
+        <feComposite in="SourceAlpha" in2="softAlpha" operator="arithmetic" k2="1" k3="-1" result="rim"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="2" seed="12"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 .99  0 0 0 0 .99  0 0 0 0 1  5 0 0 0 -1.73"/>
+        <feComposite in2="rim" operator="in"/>
+      </filter>
       <path id="intro-pane"/>
       <clipPath id="intro-pane-clip"><use href="#intro-pane"/></clipPath>
-      <clipPath id="intro-surround-clip"><use href="#intro-surround" clip-rule="evenodd"/></clipPath>
+      <mask id="intro-surround-mask" maskUnits="userSpaceOnUse">
+        <rect fill="white"/>
+        <use href="#intro-pane" fill="black"/>
+      </mask>
       <g id="intro-wipe-strokes" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
       <mask id="intro-erase-mask" maskUnits="userSpaceOnUse">
         <rect fill="white"/>
@@ -85,20 +128,65 @@
         <use id="intro-bead-strokes" href="#intro-wipe-strokes" color="white"/>
       </mask>
     </defs>
-    <path id="intro-surround" d="M0 0H100V100H0Z" fill="url(#intro-surround-tone)" fill-rule="evenodd" clip-rule="evenodd"/>
-    <g clip-path="url(#intro-surround-clip)" aria-hidden="true">
+    <g mask="url(#intro-surround-mask)">
+      <path id="intro-surround" d="M0 0H100V100H0Z" fill="url(#intro-surround-tone)"/>
       <rect id="intro-surround-haze-layer" width="100" height="100" fill="url(#intro-surround-haze)"/>
     </g>
-    <use id="intro-film-layer" href="#intro-pane" fill="url(#intro-film)"/>
+    <g id="intro-side-mist" opacity="0">
+      <g>
+        <g class="intro-side-mist-drift"><use href="#intro-rear-mist-cluster" transform="rotate(-19) scale(.88)"/></g>
+      </g>
+      <g>
+        <g class="intro-side-mist-drift"><use href="#intro-mist-single" transform="rotate(25) scale(.85)"/></g>
+      </g>
+      <g>
+        <g class="intro-side-mist-drift"><use href="#intro-mist-pair" transform="rotate(17) scale(.86)"/></g>
+      </g>
+      <g>
+        <g class="intro-side-mist-drift"><use href="#intro-rear-mist-cluster" transform="rotate(-21) scale(.82)"/></g>
+      </g>
+    </g>
+    <g id="intro-film-layer">
+      <g id="intro-film-art">
+        <g id="intro-rear-mist">
+          <g class="intro-rear-mist-puff">
+            <use href="#intro-rear-mist-cluster" transform="translate(274 163) rotate(-23) scale(.88)"/>
+          </g>
+          <g class="intro-rear-mist-puff">
+            <use href="#intro-mist-single" transform="translate(714 102) rotate(12) scale(.67)"/>
+          </g>
+          <g class="intro-rear-mist-puff">
+            <use href="#intro-rear-mist-cluster" transform="translate(131 409) rotate(-53) scale(.74)"/>
+          </g>
+          <g class="intro-rear-mist-puff">
+            <use href="#intro-rear-mist-cluster" transform="translate(849 496) rotate(21) scale(.98)"/>
+          </g>
+        </g>
+        <g id="intro-film-surface">
+          <g mask="url(#intro-film-mask)">
+            <rect width="1000" height="650" fill="#a8aeb3" opacity=".47"/>
+            <g id="intro-film-mist">
+              <use href="#intro-film-lobes" fill="url(#intro-film)" filter="url(#intro-film-overlap)"/>
+            </g>
+            <g transform="scale(.338524)" fill="none" stroke="url(#intro-reflection)" stroke-linecap="round">
+              <path d="M2019 471 Q2101 154 2381 205" stroke-width="5.4"/>
+              <path d="M488 1566 Q534 1792 720 1816" stroke-width="4.6" opacity=".85"/>
+              <path d="M933 1801 Q1054 1748 1094 1580" stroke-width="4.6" opacity=".80"/>
+              <path d="M2130 1514 Q2228 1430 2279 1303" stroke-width="4.8"/>
+              <path d="M1550 873 Q1617 912 1654 946" stroke-width="3.6" opacity=".76"/>
+              <path d="M1348 850 Q1363 810 1362 760" stroke-width="3.8" opacity=".66"/>
+            </g>
+          </g>
+          <g id="intro-film-edge-grain" filter="url(#intro-film-grain)">
+            <use href="#intro-film-outline" filter="url(#intro-film-fuse)"/>
+          </g>
+        </g>
+      </g>
+    </g>
     <g id="intro-wipe-reflection" clip-path="url(#intro-pane-clip)" mask="url(#intro-erase-mask)">
       <use href="#intro-wipe-strokes" color="white" opacity=".55"/>
       <use href="#intro-pane" fill="url(#intro-wipe-beads)" mask="url(#intro-bead-coverage)"/>
     </g>
-    <g id="intro-edges" fill="none" stroke="url(#intro-rim)">
-      <use href="#intro-pane" stroke-width="10" opacity=".22" class="intro-rim-glow"/>
-      <use href="#intro-pane" stroke-width="1.25"/>
-    </g>
-    <g id="intro-edge-runoff" aria-hidden="true"></g>
     <g id="intro-wordmark-layer">
     <g id="intro-wordmark" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0">
       <path pathLength="1" d="M75 42C102 13 65 4 37 26C9 48 0 83 23 95C44 106 75 92 85 76"/>

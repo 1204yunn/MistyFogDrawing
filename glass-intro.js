@@ -2,6 +2,15 @@ const WORDMARK_MS = 7500;
 const INK_STROKE_MS = 6500;
 const EXPAND_MS = 3000;
 const PANE_ASPECT = 1.9;
+const FILM_WIDTH = 1000;
+const FILM_HEIGHT = 650;
+const FILM_INNER_RADIUS = 160;
+const SIDE_MIST_POSITIONS = [
+  [-.34, -.25],
+  [-.38, .20],
+  [.36, -.21],
+  [.35, .25],
+];
 const MASK_RESOLUTION = .5;
 
 function buildWetWordmark(wordmark) {
@@ -181,71 +190,32 @@ export function makeIntroBackdrop() {
   return canvas;
 }
 
-function panePath(width, height, wave) {
-  const x = fraction => (fraction - .5) * width;
-  const y = fraction => (fraction - .5) * height;
-  const point = (px, py) => `${x(px)} ${y(py)}`;
-  const curve = (ax, ay, bx, by, cx, cy) =>
-    `C${point(ax, ay)} ${point(bx, by)} ${point(cx, cy)}`;
-  const { top, right, bottom, left } = wave;
-  return [
-    `M${point(.14, .04)}`,
-    curve(.28, .04, .38, top - .046, .53, top),
-    curve(.68, top + .008, .74, .058, .86, .034),
-    curve(.96, .02, .987, .10, .984, .25),
-    curve(.976, .36, 1.017 + right, .52, .992 + right, .67),
-    curve(.976, .76, .994, .94, .877, .958),
-    curve(.75, .96, .66, .995 + bottom, .49, .992 + bottom),
-    curve(.33, .989 + bottom, .29, .946, .15, .965),
-    curve(.039, .978, .014, .884, .023, .755),
-    curve(.027, .667, -.015 + left, .585, .009 + left, .435),
-    curve(.04, .32, .016, .255, .031, .166),
-    curve(.045, .075, .071, .039, .14, .04),
-    'Z',
-  ].join('');
-}
-
 export function createGlassIntro(reducedMotion) {
   const svg = document.querySelector('#glass-intro');
   const pane = svg.querySelector('#intro-pane');
   const surround = svg.querySelector('#intro-surround');
   const surroundHaze = svg.querySelector('#intro-surround-haze-layer');
-  const edges = svg.querySelector('#intro-edges');
   const wordmark = svg.querySelector('#intro-wordmark');
   const titleLayer = svg.querySelector('#intro-wordmark-layer');
   const eraseMask = svg.querySelector('#intro-erase-mask');
   const strokes = svg.querySelector('#intro-wipe-strokes');
   const film = svg.querySelector('#intro-film-layer');
   const wipeReflection = svg.querySelector('#intro-wipe-reflection');
-  const runoff = svg.querySelector('#intro-edge-runoff');
+  const filmArt = svg.querySelector('#intro-film-art');
+  const surface = svg.querySelector('#intro-film-surface');
+  const displacement = svg.querySelector('#intro-film-displacement');
+  const grain = svg.querySelector('#intro-film-edge-grain');
+  const sideMist = svg.querySelector('#intro-side-mist');
+  const surroundMask = svg.querySelector('#intro-surround-mask');
+  const outline = svg.querySelector('#intro-film-outline');
+  pane.setAttribute('d', outline.getAttribute('d'));
+  const outlineScale = outline.getAttribute('transform');
   const beadCoverage = svg.querySelector('#intro-bead-coverage');
-  const edgePatches = [
-    { x: .53, scale: 1.08, tilt: -12 },
-    { x: .86, scale: .76, tilt: 17 },
-    { x: .15, scale: .92, tilt: 9, outflowDelay: 850 },
-    { x: .877, scale: .83, tilt: -14, outflowDelay: 2100 },
-  ].map(patch => {
-    const group = document.createElementNS(svg.namespaceURI, 'g');
-    const lens = document.createElementNS(svg.namespaceURI, 'use');
-    lens.setAttribute('href', patch.outflowDelay ? '#intro-outflow-patch' : '#intro-wet-patch');
-    group.append(lens);
-    if (patch.outflowDelay) {
-      const bead = document.createElementNS(svg.namespaceURI, 'ellipse');
-      bead.setAttribute('class', 'intro-outflow-bead');
-      bead.setAttribute('rx', '3.2');
-      bead.setAttribute('ry', '4.1');
-      bead.setAttribute('fill', 'url(#intro-wet-lens)');
-      bead.style.animationDelay = `${patch.outflowDelay}ms`;
-      group.append(bead);
-    }
-    runoff.append(group);
-    return { ...patch, group };
-  });
   const inkStrokes = buildWetWordmark(wordmark);
   let started, expansionStart, finishExpansion, finishWordmark;
   let stopWiping;
   let maskWidth, maskHeight;
-  let lastGrow;
+  let lastGrow, lastRippleScale;
   const wordmarkComplete = new Promise(resolve => { finishWordmark = resolve; });
 
   function enableWiping(onRevealed, onStroke) {
@@ -417,7 +387,6 @@ export function createGlassIntro(reducedMotion) {
     resizeMask();
     titleLayer.setAttribute('mask', 'url(#intro-erase-mask)');
     film.setAttribute('mask', 'url(#intro-erase-mask)');
-    runoff.setAttribute('mask', 'url(#intro-erase-mask)');
     svg.addEventListener('pointerdown', event => {
       if (event.button !== 0 || pointerId !== null || !event.isPrimary) return;
       pointerId = event.pointerId;
@@ -506,35 +475,37 @@ export function createGlassIntro(reducedMotion) {
     const progress = expansionStart === undefined ? 0 :
       reducedMotion ? 1 : Math.min(1, Math.max(0, (now - expansionStart) / EXPAND_MS));
     const grow = progress * progress * (3 - 2 * progress);
+    if (!reducedMotion) {
+      // Ease the ripple out early in the expansion, while the film is still in view.
+      const ripple = Math.round(32 * Math.sin(now * .0021) * Math.max(0, 1 - grow * 3));
+      if (ripple !== lastRippleScale) {
+        displacement.setAttribute('scale', ripple);
+        surface.setAttribute('filter', ripple ? 'url(#intro-film-ripple)' : 'none');
+        lastRippleScale = ripple;
+      }
+    }
     const paneWidth = Math.min(width, height * PANE_ASPECT) * .93;
     // Scale both axes together, with the corners past the viewport at handoff.
     const coverWidth = Math.max(width, height * PANE_ASPECT) * 1.38;
     const frameWidth = paneWidth + (coverWidth - paneWidth) * grow;
     const frameHeight = frameWidth / PANE_ASPECT;
     paneScale.set(frameWidth / width, frameHeight / height);
-    const wave = (rate, offset) => reducedMotion ? 0 : Math.sin(elapsed * rate + offset) * .012 * (1 - grow);
-    const paneWave = {
-      top: .014 + wave(.0021, 0),
-      right: wave(.0017, 1.8),
-      bottom: wave(.0019, 2.6),
-      left: wave(.002, 4),
-    };
-    const d = panePath(frameWidth, frameHeight, paneWave);
-    if (grow < 1) {
-      const anchors = [paneWave.top, .034, .965, .958];
-      const size = Math.min(1, Math.max(.72, paneWidth / 480));
-      edgePatches.forEach(({ x, scale, tilt, group }, index) => {
-        const left = (x - .5) * frameWidth;
-        const top = (anchors[index] - .5) * frameHeight;
-        group.setAttribute('transform', `translate(${left} ${top}) rotate(${tilt}) scale(${scale * size})`);
-      });
+    const resized = width !== maskWidth || height !== maskHeight;
+    if (resized || grow !== lastGrow) {
+      const opening = Math.min(width / FILM_WIDTH, height / FILM_HEIGHT) * .98;
+      const cover = Math.hypot(width, height) / (2 * FILM_INNER_RADIUS) * 1.06;
+      const scale = opening + (cover - opening) * grow;
+      const transform = `scale(${scale}) translate(${-FILM_WIDTH / 2} ${-FILM_HEIGHT / 2})`;
+      filmArt.setAttribute('transform', transform);
+      pane.setAttribute('transform', transform + ' ' + outlineScale);
     }
-    if (width !== maskWidth || height !== maskHeight) {
+    if (resized) {
       svg.setAttribute('viewBox', `${-width / 2} ${-height / 2} ${width} ${height}`);
       wordmark.setAttribute('transform', `scale(${paneWidth * .68 / 514}) translate(-257 -75)`);
       maskWidth = width;
       maskHeight = height;
-      for (const element of [eraseMask, eraseMask.firstElementChild, beadCoverage, surroundHaze]) {
+      for (const element of [eraseMask, eraseMask.firstElementChild, beadCoverage, surroundHaze,
+        surroundMask, surroundMask.firstElementChild]) {
         element.setAttribute('x', -width / 2);
         element.setAttribute('y', -height / 2);
         element.setAttribute('width', width);
@@ -542,15 +513,20 @@ export function createGlassIntro(reducedMotion) {
       }
       eraseMask.lastElementChild.setAttribute('transform', `translate(${-width / 2} ${-height / 2})`);
       beadCoverage.firstElementChild.setAttribute('transform', `translate(${-width / 2} ${-height / 2})`);
+      surround.setAttribute('d', `M${-width / 2} ${-height / 2}h${width}v${height}h${-width}Z`);
+      const mistScale = Math.min(1.08, Math.max(.48, width / 850));
+      Array.from(sideMist.children).forEach((puff, index) => {
+        const [x, y] = SIDE_MIST_POSITIONS[index];
+        puff.setAttribute('transform', `translate(${x * width} ${y * height}) scale(${mistScale})`);
+      });
     }
-    pane.setAttribute('d', d);
-    surround.setAttribute('d', `M${-width / 2} ${-height / 2}h${width}v${height}h${-width}Z${d}`);
     if (grow !== lastGrow) {
-      edges.setAttribute('opacity', 1 - grow);
-      film.setAttribute('opacity', 1 - grow);
+      film.setAttribute('opacity', 1 - grow * grow);
       wipeReflection.setAttribute('opacity', 1 - grow);
-      runoff.setAttribute('opacity', 1 - grow);
       wordmark.setAttribute('opacity', 1 - grow);
+      sideMist.setAttribute('opacity', .8 * (1 - grow));
+      grain.style.display = grow >= .45 ? 'none' : '';
+      grain.style.opacity = .92 * (1 - Math.min(1, grow / .45));
       lastGrow = grow;
     }
     if ((reducedMotion || elapsed >= WORDMARK_MS) && finishWordmark) {
@@ -571,6 +547,7 @@ export function createGlassIntro(reducedMotion) {
     expand() {
       stopWiping?.();
       stopWiping = null;
+      film.classList.add('is-expanding');
       expansionStart = performance.now();
       return new Promise(resolve => { finishExpansion = resolve; });
     },
