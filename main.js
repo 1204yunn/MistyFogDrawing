@@ -489,9 +489,6 @@ new ResizeObserver(scheduleResize).observe(host);
 resize();
 
 const glass = renderer.domElement;
-const phonePortrait = matchMedia('(orientation: portrait) and (max-width: 600px) and (any-pointer: coarse)');
-const orientationDialog = document.querySelector('#phone-orientation');
-const introGuide = document.querySelector('#intro-guide');
 const participation = document.querySelector('#participation');
 const participationForm = document.querySelector('#participation-form');
 const consent = document.querySelector('#participation-consent');
@@ -511,7 +508,6 @@ let phase = 'intro';
 let timer;
 let pointerId = null;
 let pointerRect;
-let orientationPausedAt = null;
 
 function endStroke() {
   stats?.endStroke();
@@ -538,7 +534,6 @@ function reportStats() {
 
 function updateSession() {
   clearTimeout(timer);
-  if (phonePortrait.matches) return;
   const now = performance.now();
   if (now >= stats.end) {
     phase = 'result';
@@ -578,7 +573,6 @@ function resetGlass() {
 }
 
 function startSession() {
-  if (phonePortrait.matches) return;
   clearTimeout(timer);
   endStroke();
   artwork.reset();
@@ -595,7 +589,7 @@ consent.checked = false;
 consent.addEventListener('change', () => { startButton.disabled = !consent.checked; });
 participationForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (phonePortrait.matches || phase !== 'consent' || !consent.checked) return;
+  if (phase !== 'consent' || !consent.checked) return;
   phase = 'expanding';
   startButton.disabled = true;
   consent.disabled = true;
@@ -612,31 +606,6 @@ participationForm.addEventListener('submit', async event => {
   startSession();
 });
 replay.addEventListener('click', startSession);
-
-function updateOrientation() {
-  if (phonePortrait.matches) {
-    if (!orientationDialog.open) orientationDialog.showModal();
-    endStroke();
-    if ((phase === 'countdown' || phase === 'drawing') && orientationPausedAt === null) {
-      orientationPausedAt = performance.now();
-      clearTimeout(timer);
-      if (phase === 'countdown') countdownAnimation?.pause();
-    }
-    return;
-  }
-  if (orientationDialog.open) orientationDialog.close();
-  if (orientationPausedAt !== null) {
-    const elapsed = performance.now() - orientationPausedAt;
-    orientationPausedAt = null;
-    stats.start += elapsed;
-    stats.end += elapsed;
-    if (phase === 'countdown') countdownAnimation?.play();
-    updateSession();
-  }
-}
-orientationDialog.addEventListener('cancel', event => event.preventDefault());
-phonePortrait.addEventListener('change', updateOrientation);
-updateOrientation();
 
 function pointerPoint(event, rect) {
   const x = (event.clientX - rect.left) / rect.width;
@@ -661,7 +630,6 @@ function paintGlass(from, to) {
 }
 
 glass.addEventListener('pointerdown', event => {
-  if (phonePortrait.matches) return;
   if (phase === 'countdown' && event.timeStamp >= stats.start) updateSession();
   if (phase !== 'drawing' || failed || pointerId !== null || event.button !== 0 ||
       event.timeStamp < stats.start || event.timeStamp >= stats.end) return;
@@ -761,7 +729,7 @@ function renderGlass() {
 
 function animate(now) {
   requestAnimationFrame(animate);
-  if (document.hidden || failed || phonePortrait.matches) { previous = nextFrame = now; return; }
+  if (document.hidden || failed) { previous = nextFrame = now; return; }
   perf?.tick(now, phase);
   let resized = false;
   if (resizePending) {
@@ -843,19 +811,6 @@ if (new URLSearchParams(location.search).get('perf') === '1') {
     perf.watchTexture(uniforms[key].value, key);
   }
 }
-requestAnimationFrame(animate);
-await intro.wordmarkComplete;
-phase = 'wiping-intro';
-const introGlass = document.querySelector('#glass-intro');
-introGlass.classList.add('is-wipeable');
-introGuide.hidden = false;
+phase = 'consent';
 participation.hidden = false;
-intro.enableWiping(() => {
-  phase = 'consent';
-  const revealFocused = introGuide.contains(document.activeElement);
-  introGuide.hidden = true;
-  participation.inert = false;
-  participationForm.hidden = false;
-  if (revealFocused) document.querySelector('#participation-title').focus();
-}, paintGlass);
-
+requestAnimationFrame(animate);

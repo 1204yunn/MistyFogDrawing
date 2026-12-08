@@ -12,8 +12,7 @@
 </head>
 <body>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
-  <svg id="glass-intro" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-labelledby="glass-intro-title">
-    <title id="glass-intro-title">Co-humidity</title>
+  <svg id="glass-intro" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <radialGradient id="intro-surround-tone" cx="50%" cy="48%" r="72%">
         <stop offset="55%" stop-color="#D0DEDD"/>
@@ -37,34 +36,6 @@
         <stop offset=".47" stop-color="#fff" stop-opacity=".78"/>
         <stop offset="1" stop-color="#fff" stop-opacity="0"/>
       </linearGradient>
-      <linearGradient id="intro-ink" x2="0" y2="1">
-        <stop stop-color="#3a6e83" stop-opacity=".52"/>
-        <stop offset=".42" stop-color="#285970" stop-opacity=".56"/>
-        <stop offset=".78" stop-color="#38778e" stop-opacity=".48"/>
-        <stop offset="1" stop-color="#4d8498" stop-opacity=".64"/>
-      </linearGradient>
-      <linearGradient id="intro-runoff-light" x2="0" y2="1">
-        <stop stop-color="#6FC3E8" stop-opacity=".44"/>
-        <stop offset=".48" stop-color="#6796a6" stop-opacity=".34"/>
-        <stop offset="1" stop-color="#A9D9F5" stop-opacity=".09"/>
-      </linearGradient>
-      <radialGradient id="intro-wet-lens" cx=".35" cy=".25" r=".78">
-        <stop stop-color="#ffffff" stop-opacity=".86"/>
-        <stop offset=".32" stop-color="#ffffff" stop-opacity=".17"/>
-        <stop offset=".58" stop-color="#d9eae7" stop-opacity=".12"/>
-        <stop offset=".78" stop-color="#809a9b" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#a8bcbc" stop-opacity="0"/>
-      </radialGradient>
-      <pattern id="intro-wipe-beads" width="83" height="67" patternUnits="userSpaceOnUse" fill="url(#intro-wet-lens)">
-        <ellipse cx="7" cy="9" rx="2.1" ry="2.6"/>
-        <ellipse cx="12" cy="12" rx="1.3" ry="1.5"/>
-        <path d="M28 29C30 26 34 29 33 32C32 34 35 36 32 38C28 39 28 34 27 32Z"/>
-        <ellipse cx="36" cy="31" rx="1.5" ry="1.8"/>
-        <ellipse cx="51" cy="55" rx="2.7" ry="2.2"/>
-        <ellipse cx="55" cy="59" rx="1.5" ry="1.8"/>
-        <ellipse cx="72" cy="19" rx="1.8" ry="2.3"/>
-        <ellipse cx="76" cy="24" rx="1.4" ry="1.1"/>
-      </pattern>
       <!-- The silhouette and overlap curves follow the reference in its original coordinates. -->
       <path id="intro-film-outline" transform="scale(.338524)" d="M 425 885 C 420 783 496 710 597 735 C 636 743 659 756 678 781 C 714 621 859 479 1035 465 C 1153 455 1219 500 1248 518 C 1266 521 1293 421 1407 361 C 1395 276 1443 194 1536 167 C 1610 145 1680 176 1714 234 C 1770 153 1857 117 1963 121 C 2063 123 2131 171 2191 239 C 2284 195 2380 195 2474 228 C 2426 146 2510 61 2587 71 C 2690 78 2740 227 2646 329 C 2614 352 2620 370 2642 415 C 2718 559 2717 728 2641 881 C 2612 939 2623 957 2648 1031 C 2667 1090 2667 1158 2656 1228 C 2643 1289 2660 1304 2692 1335 C 2826 1448 2810 1637 2714 1738 C 2600 1855 2479 1782 2410 1684 C 2386 1651 2374 1592 2370 1557 C 2282 1574 2200 1543 2142 1507 C 2056 1557 1950 1562 1859 1539 C 1840 1648 1778 1716 1704 1744 C 1578 1785 1471 1682 1442 1521 C 1407 1530 1384 1533 1358 1534 C 1346 1648 1277 1734 1173 1785 C 1082 1830 989 1836 934 1797 C 828 1835 738 1839 651 1794 C 630 1812 598 1822 545 1824 C 368 1840 231 1716 228 1521 C 223 1356 328 1241 468 1207 C 500 1200 493 1179 488 1142 C 475 1087 484 1034 504 994 C 460 1000 426 949 425 885 Z"/>
       <g id="intro-film-lobes" transform="scale(.338524)">
@@ -114,18 +85,9 @@
         <feComposite in2="rim" operator="in"/>
       </filter>
       <path id="intro-pane"/>
-      <clipPath id="intro-pane-clip"><use href="#intro-pane"/></clipPath>
       <mask id="intro-surround-mask" maskUnits="userSpaceOnUse">
         <rect fill="white"/>
         <use href="#intro-pane" fill="black"/>
-      </mask>
-      <g id="intro-wipe-strokes" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <mask id="intro-erase-mask" maskUnits="userSpaceOnUse">
-        <rect fill="white"/>
-        <use href="#intro-wipe-strokes" color="black"/>
-      </mask>
-      <mask id="intro-bead-coverage" maskUnits="userSpaceOnUse" mask-type="alpha">
-        <use id="intro-bead-strokes" href="#intro-wipe-strokes" color="white"/>
       </mask>
     </defs>
     <g mask="url(#intro-surround-mask)">
@@ -183,45 +145,19 @@
         </g>
       </g>
     </g>
-    <g id="intro-wipe-reflection" clip-path="url(#intro-pane-clip)" mask="url(#intro-erase-mask)">
-      <use href="#intro-wipe-strokes" color="white" opacity=".55"/>
-      <use href="#intro-pane" fill="url(#intro-wipe-beads)" mask="url(#intro-bead-coverage)"/>
-    </g>
-    <g id="intro-wordmark-layer">
-    <g id="intro-wordmark" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0">
-      <path pathLength="1" d="M75 42C102 13 65 4 37 26C9 48 0 83 23 95C44 106 75 92 85 76"/>
-      <path pathLength="1" d="M85 76C97 65 113 58 118 66C127 81 101 99 89 92C77 85 93 67 109 66C114 77 124 77 133 71"/>
-      <path pathLength="1" d="M132 76C135 72 140 70 145 70"/>
-      <path pathLength="1" d="M145 90C164 73 190 38 186 25C180 12 166 44 158 67L148 95C160 81 182 62 184 70C187 80 163 101 177 96C185 93 195 83 202 75"/>
-      <path pathLength="1" d="M203 73C196 85 192 95 198 97C205 100 221 81 228 70C222 81 216 96 221 97C226 100 237 87 243 81"/>
-      <path pathLength="1" d="M241 84L253 71L245 96C255 85 273 65 277 71C280 75 269 87 267 95C280 82 294 66 299 71C305 77 287 94 293 96C299 99 311 86 316 79"/>
-      <path pathLength="1" d="M320 72C313 84 307 95 315 97C321 97 333 85 340 78M327 58l1-1"/>
-      <path pathLength="1" d="M353 72C341 65 323 87 331 95C339 104 359 79 372 55C381 38 387 22 382 24C371 27 352 70 348 91C346 103 362 94 375 80"/>
-      <path pathLength="1" d="M378 72C371 82 364 95 372 97C380 97 392 83 398 76M385 59l1-1"/>
-      <path pathLength="1" d="M414 46C403 61 383 96 394 97C404 99 417 86 424 78M391 66C402 63 416 62 427 63"/>
-      <path pathLength="1" d="M428 73C421 85 414 96 423 96C431 96 447 83 454 70C442 93 425 126 407 131C387 136 392 120 410 111C430 101 457 91 478 81C492 75 513 70 518 81C522 94 487 113 468 116C451 119 452 109 464 104C479 98 496 105 499 115"/>
-    </g>
-    </g>
   </svg>
-  <div id="intro-brush" aria-hidden="true" hidden></div>
   <header class="identity"><span class="eyebrow">MISTY WATER LAB / EXPERIMENT 01</span><h1><img class="brand-logo" src="./assets/logo.png" width="1754" height="1241" alt="有點濕濕的" decoding="async"></h1></header>
   <div class="bottom-note">GLASS STUDY <span>01 / CONDENSATION</span></div>
   <p id="experience-clock" class="experience-clock" role="timer" hidden></p>
   <p id="preparation-countdown" class="preparation-countdown" role="timer" aria-label="準備倒數" hidden></p>
   <button id="experience-replay" class="experience-replay" type="button" hidden>重新體驗</button>
-  <div id="intro-guide" hidden>
-    <p>在玻璃上來回擦拭</p>
-    <button id="intro-reveal" type="button">以鍵盤擦拭玻璃</button>
-  </div>
-  <section id="participation" class="participation" aria-labelledby="participation-title" hidden inert>
-    <div id="participation-reveal">
-      <div class="participation-copy">
-        <h2 id="participation-title" tabindex="-1">起霧了</h2>
-        <p>在這短短的五秒內會想在霧氣上畫些甚麼呢?<br>用手指或滑鼠擦開霧氣進行繪畫吧!</p>
-        <p class="participation-subtitle">完成後會成為展覽的一部分，請避免不雅內容呦!</p>
-      </div>
+  <section id="participation" class="participation" aria-labelledby="participation-title" hidden>
+    <div class="participation-copy">
+      <h2 id="participation-title" tabindex="-1">起霧了</h2>
+      <p>在這短短的五秒內會想在霧氣上畫些甚麼呢?<br>用手指或滑鼠擦開霧氣進行繪畫吧!</p>
+      <p class="participation-subtitle">完成後會成為展覽的一部分，請避免不雅內容呦!</p>
     </div>
-    <form id="participation-form" hidden>
+    <form id="participation-form">
       <label class="artwork-consent">
         <input id="participation-consent" type="checkbox" autocomplete="off" required>
         <span>我已閱讀並同意作品使用於畢業專題</span>
@@ -273,10 +209,6 @@
     <button id="artwork-upload-close" type="button" autofocus>取消上傳</button>
   </dialog>
   <p id="status" role="status">正在載入…</p>
-  <dialog id="phone-orientation" aria-labelledby="phone-orientation-title">
-    <h2 id="phone-orientation-title">請將手機轉成橫式</h2>
-    <p>轉成橫式後即可擦拭玻璃。</p>
-  </dialog>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
     import('./main.js').catch(error => {
