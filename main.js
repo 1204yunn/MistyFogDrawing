@@ -1,11 +1,21 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three/three.module.min.js';
 import { SlidingWater } from './water.js';
 import { CondensationRegions } from './condensation.js';
 import { GlassWiping } from './wiping.js';
 import { ArtworkResult } from './artwork-result.js';
 import { DrawingStats } from './drawing-stats.js';
-import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js';
+import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=20261208-2';
 import './audio.js';
+
+// Older cached HTML may load the current entry point with an incompatible layout.
+if (!document.getElementById('coverage-bar') || !document.getElementById('intro-film-displacement')) {
+  const url = new URL(location.href);
+  if (url.searchParams.get('v') !== '20261208-2') {
+    url.searchParams.set('v', '20261208-2');
+    location.replace(url.href);
+  }
+  throw new Error('Incompatible opening markup');
+}
 
 // Fixed V2 settings shared by shader uniforms and CPU simulations.
 // slideRatio is a fraction: 20% = 0.2.

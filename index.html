@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#C9CDD2">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
-  </script>
+  <link rel="stylesheet" href="./style.css?v=20261208-2">
 </head>
 <body>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
@@ -177,7 +174,7 @@
       </g>
     </g>
   </svg>
-  <header class="identity"><span class="eyebrow">MISTY WATER LAB / EXPERIMENT 01</span><h1><img class="brand-logo" src="./assets/logo.png" width="1492" height="1054" alt="有點濕濕的" decoding="async"></h1></header>
+  <header class="identity"><span class="eyebrow">MISTY WATER LAB / EXPERIMENT 01</span><h1><img class="brand-logo" src="./assets/logo.png?v=20261208-2" width="1492" height="1054" alt="有點濕濕的" decoding="async"></h1></header>
   <div class="bottom-note">GLASS STUDY <span>01 / CONDENSATION</span></div>
   <p id="experience-clock" class="experience-clock" role="timer" hidden></p>
   <p id="preparation-countdown" class="preparation-countdown" role="timer" aria-label="準備倒數" hidden></p>
@@ -247,7 +244,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js').catch(error => {
+    import('./main.js?v=20261208-2').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');
