@@ -5,7 +5,7 @@ import { GlassWiping } from './wiping.js';
 import { ArtworkResult } from './artwork-result.js?v=vapor23';
 import { DrawingStats } from './drawing-stats.js';
 import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=cloud23';
-import { playGoPop } from './audio.js?v=gopop';
+import { playGoPop } from './audio.js?v=water24';
 
 // Fixed V2 settings shared by shader uniforms and CPU simulations.
 // slideRatio is a fraction: 20% = 0.2.
