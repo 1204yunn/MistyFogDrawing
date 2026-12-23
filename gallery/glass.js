@@ -1,10 +1,10 @@
-﻿import { load,mask,fraction } from './vessel.js?v=7';
-import c from './config.js?v=7';
+﻿import { load,mask,fraction } from './vessel.js?v=8';
+import c from './config.js?v=8';
 
 const layer = () => document.createElement('canvas').getContext('2d');
 const scene = layer(), frost = layer(), glass = layer(), holes = layer();
 for (const ctx of [scene,glass]) {
-  Object.assign(ctx.canvas.style,{position:'fixed', inset:0, margin:'auto',width:'min(100vw,56.25vh)',height:'min(100vh,177.777778vw)',pointerEvents:'none'});
+  Object.assign(ctx.canvas.style,{position:'fixed', left:'50%',transform:'translateX(-50%)',pointerEvents:'none'});
   document.body.prepend(ctx.canvas);
 }
 scene.canvas.after(glass.canvas);
@@ -12,7 +12,13 @@ const photo=await load(c.background);
 let width,height,ratio;
 let current=[];
 function build() {
-  const unit=Math.min(innerWidth/9,innerHeight/16);
+  // Both canvases use the same scale and offset; crop only the artwork margins.
+  const {top,bottom}=c.visibleBounds;
+  const scale=innerHeight/(bottom-top);
+  for(const ctx of [scene,glass]) Object.assign(ctx.canvas.style,{
+    width:2250*scale+'px',height:4000*scale+'px',top:-top*scale+'px'
+  });
+  const unit=250*scale;
   ratio=Math.min(devicePixelRatio,2,2200/(16*unit));
   width=Math.round(unit*9*ratio);
   height=Math.round(unit*16*ratio);

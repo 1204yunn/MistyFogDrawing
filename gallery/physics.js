@@ -1,6 +1,6 @@
-﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=7';
-import { paint, refog, isFogging } from './glass.js?v=7';
-import c from './config.js?v=7';
+﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=8';
+import { paint, refog, isFogging } from './glass.js?v=8';
+import c from './config.js?v=8';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -57,6 +57,7 @@ function boundaries() {
         {...fixed,angle:Math.atan2(v-y,u-x),friction:.24,plugin:{divider:true}}));
     });
   }
+  if(vessel) for(const wall of walls) wall.collisionFilter.category=2;
   Composite.add(world,[...walls,...divider]);
 }
 boundaries();
@@ -163,23 +164,7 @@ function freeze(item) {
   }
 }
 
-function settle(item) {
-  const {body}=item;
-  const others=[...items.keys()].filter(b=>b!==body);
-  const {x,y}=body.position;
-  if ((vessel && !profile(body.vertices)(0,0,-6)) || y<T || [...others,...divider].some(b=>Matter.Collision.collides(body,b)?.depth>.25)) {
-    if (!restore(item,null,others)) {
-      Composite.remove(world,body);
-      items.delete(body);
-      item.img.style.opacity=0;
-      delete item.img.pose;
-      waiting.unshift(item);
-      return;
-    }
-  }
-  freeze(item);
-}
-
+// Only restored history may be placed directly. A live drawing stays at contact.
 function admit() {
   while(waiting.length && !waiting[0].img.isConnected) waiting.shift();
   if(!waiting.length || isFogging()) return;
@@ -192,17 +177,24 @@ function admit() {
     freeze(item);
   } else {
     Body.setAngle(body,item.angle);
-    const available=lanes(body,item.preferred*W,others);
-    // Start each empty vessel at the highest open part of the curved rim.
-    if(vessel && !others.length) available.sort((a,b)=>a.entry-b.entry || b.score-a.score);
-    const slot=available[0];
+    const x=vessel ? W*(c.inlet.x+(item.preferred-.5)*c.inlet.width)/100 : W*item.preferred;
+    // A blocked inlet queues the next arrival instead of spawning it lower down.
+    const blocked=vessel && others.some(b=>b.bounds.min.y<size*1.22 &&
+      b.bounds.max.x>x-size*.62 && b.bounds.min.x<x+size*.62);
+    if(blocked) {
+      if(!moving) refog();
+      return;
+    }
+    const slot=lanes(body,item.preferred*W,others)[0];
     if(!slot) {
       if(!moving) refog();
       return;
     }
-    const x=slot?.x ?? (L+R)/2;
-    item.start=item.end=x/W;
-    item.first=!others.length;
+    item.start=vessel ? x/W : slot.x/W;
+    item.end=slot.x/W;
+    item.deep=vessel && slot.y>760;
+    item.entering=!!vessel;
+    body.collisionFilter.mask=vessel ? 1 : 0xffffffff;
     item.age=0;
     item.hit=false;
     item.animate=true;
@@ -210,7 +202,7 @@ function admit() {
     Body.setVelocity(body,{x:0,y:0});
     Body.setAngularVelocity(body,0);
     Matter.Sleeping.set(body,false);
-    Body.setPosition(body,{x,y:slot.entry});
+    Body.setPosition(body,{x:item.start*W,y:vessel ? -size*.53 : slot.entry});
   }
   waiting.shift();
   items.set(body,item);
@@ -248,22 +240,32 @@ function step() {
     }
     if (body.isStatic) continue;
     item.age++;
+    if(item.entering && body.position.y>size*.7 && profile(body.vertices)(0,0,6)) {
+      body.collisionFilter.mask=0xffffffff;
+      item.entering=false;
+    }
     if (!item.hit) {
       const t=Math.min(1,item.age/item.frames);
       const wave=Math.sin(item.phase+t*3*Math.PI);
-      const x=W*(item.start+(item.end-item.start)*t+Math.min(c.drift/100,size*.12/W)*wave*Math.sin(Math.PI*t));
+      const progress=vessel ? clamp((body.position.y-size*.7)/450,0,1) : t;
+      const travel=progress*progress*(3-2*progress);
+      // Follow the neck before drifting into a deep opening below the seam.
+      const lower=clamp((body.position.y-645)/370,0,1);
+      const guide=item.deep ? .627+(item.end-.627)*lower*lower*(3-2*lower) : item.end;
+      const x=W*(item.start+(guide-item.start)*travel+
+        Math.min(c.drift/100,size*.12/W)*wave*Math.sin(Math.PI*t));
       const margin=Math.min(size*.4,(R-L)/2);
       const target=clamp(x,L+margin,R-margin);
-      const speed=(item.first && vessel ? H*.7 : B-H*c.entry.y/100)/item.frames;
+      const speed=(vessel ? H*.78 : B-H*c.entry.y/100)/item.frames;
       Body.setVelocity(body,{x:clamp((target-body.position.x)*.12,-6,6),
         y:speed*(1+.24*Math.cos(t*4*Math.PI))-engine.gravity.y*.278});
       Body.setAngularVelocity(body,(item.angle+c.rotation*rad*wave-body.angle)*.1);
       item.img.style.opacity=c.opacity*Math.min(1,t*6);
     } else {
       const elapsed=item.age-item.contact;
-      item.img.style.opacity=c.opacity;
+      item.img.style.opacity=c.opacity*Math.min(1,item.age/item.frames*6);
       if (body.isSleeping || elapsed>420 || (elapsed>45 && body.speed<.08 && body.angularSpeed<.002)) {
-        settle(item);
+        freeze(item);
       }
     }
   }

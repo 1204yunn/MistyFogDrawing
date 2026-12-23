@@ -6,9 +6,13 @@
 <style>
 body { margin:0; overflow:hidden; background:white }
 img { clip-path:inset(100%); position:absolute; object-fit:contain; pointer-events:none }
-nav { position:fixed; z-index:1; top:calc(50% + min(58vw,32.625vh)); left:50%; transform:translateX(-50%); display:flex; gap:5px; white-space:nowrap; width:max-content; max-width:98%; flex-wrap:wrap; justify-content:center }
+nav { position:fixed; z-index:1; right:max(12px,env(safe-area-inset-right)); top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:10px; white-space:nowrap; max-height:98vh; overflow:auto }
 button { background:#ffffffcd; color:#315862; border:1px solid #31586230; border-radius:22px; padding:9px 8px; cursor:pointer }
 button:hover { background:white }
+@media(max-aspect-ratio:1/1) {
+  nav { right:5px; gap:6px; top:6px; transform:none }
+  button { padding:7px 5px; font-size:12px }
+}
 </style>
 <nav>
 <button id="add">再落一張</button>
@@ -16,5 +20,5 @@ button:hover { background:white }
 <input hidden multiple type="file" accept="image/png" id="files">
 <button id="fog">重新起霧</button><button id="reset">清空</button>
 </nav>
-<script src="./matter.min.js"></script><script type="module" src="./display.js?preview=7"></script>
+<script src="./matter.min.js"></script><script type="module" src="./display.js?preview=8"></script>
 </html>

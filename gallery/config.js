@@ -1,5 +1,7 @@
 ﻿const config = {
   background: './container.png', // 例如 './background.jpg'，留空使用藍綠水面
+  visibleBounds: { top: 20, bottom: 2960 }, // 容器上下緣在原始 PNG 的位置
+  inlet: { x: 66, width: 5 }, // 頂端入口中心與寬度，單位為畫布寬度百分比
   blur: 5, // 霧面模糊半徑 px
   fog: 0.62, // 霧氣濃度 0–1
   grain: 14, // 磨砂顆粒強度
