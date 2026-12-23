@@ -1,6 +1,6 @@
-﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=6';
-import { paint, refog, isFogging } from './glass.js?v=6';
-import c from './config.js?v=6';
+﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=7';
+import { paint, refog, isFogging } from './glass.js?v=7';
+import c from './config.js?v=7';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -37,6 +37,7 @@ function outline(img) {
   return { hull, centre };
 }
 
+const divider=[];
 function boundaries() {
   L=W*c.area.x/100; R=L+W*c.area.width/100;
   T=H*c.area.y/100; B=T+H*c.area.height/100;
@@ -48,7 +49,15 @@ function boundaries() {
     Bodies.rectangle(L-100,B/2,200,B*3,fixed),
     Bodies.rectangle(R+100,B/2,200,B*3,fixed)
   ];
-  Composite.add(world,walls);
+  if(vessel && c.divider?.length) {
+    // Closed curved lip inside the container, separate from its outer silhouette.
+    c.divider.forEach(([x,y],i)=>{
+      const [u,v]=c.divider[(i+1)%c.divider.length];
+      divider.push(Bodies.rectangle((x+u)/2,(y+v)/2,Math.hypot(u-x,v-y)+4,7,
+        {...fixed,angle:Math.atan2(v-y,u-x),friction:.24,plugin:{divider:true}}));
+    });
+  }
+  Composite.add(world,[...walls,...divider]);
 }
 boundaries();
 new MutationObserver(()=>{
@@ -76,7 +85,7 @@ function lanes(body,preferred,others) {
   const left=L-Math.min(...local.map(v=>v.x))+gap;
   const right=R-Math.max(...local.map(v=>v.x))-gap;
   const floor=B-Math.max(...local.map(v=>v.y));
-  const obstacles=others.map(other=>{
+  const obstacles=[...others,...divider].map(other=>{
     const axes=[...body.axes,...other.axes].map(({x,y})=>{
       const a=local.map(v=>v.x*x+v.y*y);
       const b=other.vertices.map(v=>v.x*x+v.y*y);
@@ -126,7 +135,7 @@ function lanes(body,preferred,others) {
 function fits(body,x,y,others) {
   Body.setPosition(body,{x,y});
   if(vessel && !profile(body.vertices)(0,0,-5)) return false;
-  return !others.some(other=>Matter.Collision.collides(body,other)?.depth>.25);
+  return ![...others,...divider].some(other=>Matter.Collision.collides(body,other)?.depth>.25);
 }
 
 function restore(item,pose,others) {
@@ -158,7 +167,7 @@ function settle(item) {
   const {body}=item;
   const others=[...items.keys()].filter(b=>b!==body);
   const {x,y}=body.position;
-  if ((vessel && !profile(body.vertices)(0,0,-6)) || y<T || others.some(b=>Matter.Collision.collides(body,b)?.depth>.25)) {
+  if ((vessel && !profile(body.vertices)(0,0,-6)) || y<T || [...others,...divider].some(b=>Matter.Collision.collides(body,b)?.depth>.25)) {
     if (!restore(item,null,others)) {
       Composite.remove(world,body);
       items.delete(body);
@@ -183,13 +192,17 @@ function admit() {
     freeze(item);
   } else {
     Body.setAngle(body,item.angle);
-    const slot=lanes(body,item.preferred*W,others)[0];
+    const available=lanes(body,item.preferred*W,others);
+    // Start each empty vessel at the highest open part of the curved rim.
+    if(vessel && !others.length) available.sort((a,b)=>a.entry-b.entry || b.score-a.score);
+    const slot=available[0];
     if(!slot) {
       if(!moving) refog();
       return;
     }
     const x=slot?.x ?? (L+R)/2;
     item.start=item.end=x/W;
+    item.first=!others.length;
     item.age=0;
     item.hit=false;
     item.animate=true;
@@ -212,7 +225,11 @@ Events.on(engine,'collisionStart',({pairs})=>{
       item.hit=true;
       item.contact=item.age;
       const other=body===bodyA?bodyB:bodyA;
-      if (items.has(other)) {
+      if(other.plugin?.divider) {
+        const sign=body.position.x<382?-1:1;
+        Body.setAngularVelocity(body,body.angularVelocity+sign*c.roll*rad);
+        Body.setVelocity(body,{x:body.velocity.x+sign*1.6,y:body.velocity.y});
+      } else if (items.has(other)) {
         const dx=body.position.x-other.position.x;
         const sign=Math.sign(dx) || item.spin;
         Body.setAngularVelocity(body,body.angularVelocity+sign*c.roll*rad);
@@ -237,11 +254,11 @@ function step() {
       const x=W*(item.start+(item.end-item.start)*t+Math.min(c.drift/100,size*.12/W)*wave*Math.sin(Math.PI*t));
       const margin=Math.min(size*.4,(R-L)/2);
       const target=clamp(x,L+margin,R-margin);
-      const speed=(B-H*c.entry.y/100)/item.frames;
+      const speed=(item.first && vessel ? H*.7 : B-H*c.entry.y/100)/item.frames;
       Body.setVelocity(body,{x:clamp((target-body.position.x)*.12,-6,6),
         y:speed*(1+.24*Math.cos(t*4*Math.PI))-engine.gravity.y*.278});
       Body.setAngularVelocity(body,(item.angle+c.rotation*rad*wave-body.angle)*.1);
-      item.img.style.opacity=c.opacity*Math.min(1,t*4);
+      item.img.style.opacity=c.opacity*Math.min(1,t*6);
     } else {
       const elapsed=item.age-item.contact;
       item.img.style.opacity=c.opacity;

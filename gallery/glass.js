@@ -1,5 +1,5 @@
-﻿import { load,mask,fraction } from './vessel.js?v=6';
-import c from './config.js?v=6';
+﻿import { load,mask,fraction } from './vessel.js?v=7';
+import c from './config.js?v=7';
 
 const layer = () => document.createElement('canvas').getContext('2d');
 const scene = layer(), frost = layer(), glass = layer(), holes = layer();

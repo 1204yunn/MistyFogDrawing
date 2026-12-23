@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=6';
+﻿import c from './config.js?v=7';
 export const W=1000,H=W*16/9;
 export async function load(src) {
   if (!src) return null;
@@ -60,4 +60,3 @@ export function profile(vertices) {
     return row && x+p.x>=row.left+pad && x+p.x<=row.right-pad;
   });
 }
-
