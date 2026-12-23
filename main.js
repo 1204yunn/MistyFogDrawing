@@ -73,6 +73,8 @@ uniform float uTouch;
 uniform sampler2D uCondensation;
 uniform sampler2D uWipe;
 uniform bool uHasWipe;
+uniform vec4 uResultBounds;
+uniform sampler2D uResultTrace;
 uniform float uMicroDensity, uRegionBlur;
 uniform vec2 uPaneScale;
 uniform float uFogGrowth;
@@ -274,7 +276,22 @@ void main() {
   float clarity = 0.0;
   float mist = 0.0;
 #if PERF_WIPE
+  float traceRim = 0.0;
   vec4 wipeField = uHasWipe ? texture2D(uWipe,uv) : vec4(0.0);
+  if (uResultBounds.z > 0.0) {
+    vec2 localUV = (uv-uResultBounds.xy)/uResultBounds.zw;
+    if (all(greaterThanEqual(localUV,vec2(0.0))) && all(lessThanEqual(localUV,vec2(1.0)))) {
+      // Only alpha removes condensation. Keep the original drawing's colour data untouched.
+      float centerAlpha = texture2D(uResultTrace,localUV).a;
+      vec2 radius = vec2(1.55)/(uResolution*uResultBounds.zw);
+      float nearAlpha = .25*(texture2D(uResultTrace,localUV+vec2(radius.x,0.0)).a
+        + texture2D(uResultTrace,localUV-vec2(radius.x,0.0)).a
+        + texture2D(uResultTrace,localUV+vec2(0.0,radius.y)).a
+        + texture2D(uResultTrace,localUV-vec2(0.0,radius.y)).a);
+      traceRim = smoothstep(.025,.23,nearAlpha)*(1.0-smoothstep(.15,.85,centerAlpha));
+      wipeField = vec4(.5,.5,0.0,mix(centerAlpha,nearAlpha,.25));
+    }
+  }
   clarity = smoothstep(.013,.48,wipeField.a);
 #endif
   const vec3 luminanceWeights = vec3(.2126,.7152,.0722);
@@ -379,6 +396,7 @@ void main() {
 #endif
 #if PERF_WIPE
   // The mask's soft shoulder and existing mist break up the wet reflection.
+  dampEdge = max(dampEdge,traceRim);
   color = mix(color,vec3(.98,.995,1.0),dampEdge*mix(.52,.72,mist));
 #endif
 #if PERF_WIPE && PERF_WATER
@@ -417,6 +435,8 @@ const uniforms = {
   uResolution: { value: new THREE.Vector2() }, uBackground: { value: backgroundTexture },
   uSeed: { value: Math.floor(Math.random()*2000) },
   uHasWipe: { value: false },
+  uResultBounds: { value: new THREE.Vector4(0,0,0,0) },
+  uResultTrace: { value: null },
   uPointer: { value: new THREE.Vector2(-2,-2) }, uTouch: { value: 0 },
   uPaneScale: { value: new THREE.Vector2(1,1) }, uFogGrowth: { value: 0 }, uSessionFog: { value: 1 },
 };
@@ -538,6 +558,24 @@ function endStroke() {
   if (glass.hasPointerCapture(id)) glass.releasePointerCapture(id);
 }
 
+// The exported PNG is also a read-only mask for the live glass behind the card.
+function alignResultGlass() {
+  if (!uniforms.uResultTrace.value) return;
+  const box = artwork.thumbnail.getBoundingClientRect();
+  const screen = glass.getBoundingClientRect();
+  const scale = Math.min(box.width/artwork.thumbnail.width,box.height/artwork.thumbnail.height);
+  const w = artwork.thumbnail.width*scale, h = artwork.thumbnail.height*scale;
+  uniforms.uResultBounds.value.set(
+    (box.left-screen.left+(box.width-w)/2)/screen.width,
+    (screen.bottom-box.bottom+(box.height-h)/2)/screen.height,
+    w/screen.width,h/screen.height);
+  perfRedraw = true;
+}
+new ResizeObserver(alignResultGlass).observe(artwork.preview);
+artwork.panel.addEventListener('scroll',alignResultGlass);
+artwork.panel.addEventListener('animationend',alignResultGlass);
+window.addEventListener('resize',alignResultGlass);
+
 function reportStats() {
   const result = stats.summary();
   const seconds = ms => `${(ms / 1000).toFixed(2)} 秒`;
@@ -553,6 +591,14 @@ function reportStats() {
   coverageBar.style.setProperty('--fill', `${result.coverage * 100}%`);
   repeatBar.style.setProperty('--fill', `${result.repeatRatio * 100}%`);
   artwork.show(result.strokeCount > 0 && (!perf || wiping.active));
+  if (!artwork.preview.hidden && perf?.effects.wipe !== false) {
+    const trace = new THREE.CanvasTexture(artwork.thumbnail);
+    trace.minFilter = trace.magFilter = THREE.LinearFilter;
+    trace.generateMipmaps = false;
+    uniforms.uResultTrace.value = trace;
+    alignResultGlass();
+    artwork.preview.classList.add('glass-active');
+  }
 }
 
 function updateSession() {
@@ -599,6 +645,10 @@ function resetGlass() {
 function startSession() {
   clearTimeout(timer);
   endStroke();
+  uniforms.uResultBounds.value.set(0,0,0,0);
+  uniforms.uResultTrace.value?.dispose();
+  uniforms.uResultTrace.value = null;
+  artwork.preview.classList.remove('glass-active');
   artwork.reset();
   if (phase !== 'expanding') resetGlass();
   summary.querySelectorAll('dd').forEach(value => { value.textContent = ''; });
