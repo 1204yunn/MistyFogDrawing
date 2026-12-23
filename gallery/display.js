@@ -1,6 +1,6 @@
-﻿import c from './config.js?v=4';
-import { place } from './physics.js?v=4';
-import { refog } from './glass.js?v=4';
+﻿import c from './config.js?v=5';
+import { place } from './physics.js?v=5';
+import { refog } from './glass.js?v=5';
 import { uploadConfig } from '../upload-config.js';
 
 const feed = new URL('/gallery', uploadConfig.endpoint);
@@ -83,7 +83,7 @@ async function poll() {
   finally { setTimeout(poll,c.pollMs); }
 }
 if (new URL(import.meta.url).searchParams.has('preview')) {
-  const { preview } = await import('./preview.js?v=4');
+  const { preview } = await import('./preview.js?v=5');
   document.querySelector('#fog').onclick = () => refog(true);
   preview(img => {
     if (document.images.length >= c.maximum) document.images[0]?.remove();

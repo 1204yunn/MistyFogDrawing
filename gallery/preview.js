@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=4';
+﻿import c from './config.js?v=5';
 export function preview(drop) {
   const paths = [
     'M100 171 C-60 64 57 3 100 69 C154 -1 250 77 100 171',
@@ -53,5 +53,7 @@ export function preview(drop) {
     document.querySelectorAll('img').forEach(img => img.remove());
   };
   sample();
-  timer = setInterval(sample, c.previewInterval);
+  timer = setInterval(()=>{
+    if (![...document.images].some(img=>!img.pose)) sample();
+  }, c.previewInterval);
 }

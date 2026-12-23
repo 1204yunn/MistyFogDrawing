@@ -1,5 +1,5 @@
-﻿import { paint } from './glass.js?v=4';
-import c from './config.js?v=4';
+﻿import { paint, refog, isFogging } from './glass.js?v=5';
+import c from './config.js?v=5';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -30,7 +30,10 @@ function outline(img) {
   }
   if (!points.length) return null;
   const hull = Vertices.hull(points);
-  return { hull, centre: Vertices.centre(hull) };
+  const centre=Vertices.centre(hull);
+  // Keep antialiased edge pixels apart, including the solver's contact tolerance.
+  Vertices.scale(hull,1.018,1.018,centre);
+  return { hull, centre };
 }
 
 function resize() {
@@ -47,11 +50,31 @@ function resize() {
     Bodies.rectangle(R+100,B/2,200,B*3,fixed)
   ];
   Composite.add(world,walls);
-  for (const item of items.values()) {
-    const p=item.body.position;
-    Body.setPosition(item.body,{x:p.x*W/oldW,y:p.y*H/oldH});
-    if (item.body.isStatic) settle(item);
-    draw(item);
+  // Repack from the base upward after an aspect change.
+  const previous=[...items.values()].sort((a,b)=>b.body.position.y-a.body.position.y);
+  items.clear();
+  for(const item of previous) {
+    const {body,img}=item;
+    const p=body.position;
+    const pose=[p.x/oldW,p.y/oldH,body.angle];
+    if(body.isStatic && restore(item,pose,[...items.keys()])) {
+      freeze(item);
+      items.set(body,item);
+      draw(item);
+    } else {
+      Composite.remove(world,body);
+      Body.setStatic(body,false);
+      delete img.dataset.settled;
+      delete img.pose;
+      img.style.opacity=0;
+      item.animate=true;
+      waiting.push(item);
+    }
+  }
+  if(previous.length && waiting.length && !running) {
+    running=true;
+    last=performance.now(); carry=1000/60;
+    requestAnimationFrame(tick);
   }
 }
 resize();
@@ -70,15 +93,78 @@ function draw({body,img,centre}) {
   img.style.transform='translate('+x/W*100+'vw,'+y/H*100+'vh) rotate('+body.angle+'rad) translate('+(-50-centre.x/size*100)+'%,'+(-50-centre.y/size*100)+'%)';
 }
 
-function settle(item) {
-  const {body,mask,id}=item;
-  let {x,y}=body.position;
-  x=clamp(x,L,R); y=clamp(y,T,B);
-  if (mask) {
-    const [u,v]=mask.nearest((x-L)/(R-L),(y-T)/(B-T),R-L,B-T);
-    x=L+u*(R-L); y=T+v*(B-T);
+const waiting=[];
+let retry=0;
+const gap=2;
+
+// Sweep a convex silhouette vertically down each candidate lane. The first
+// separating-axis contact is the height at which this drawing would land.
+function lanes(body,preferred,others) {
+  const local=body.vertices.map(v=>({x:v.x-body.position.x,y:v.y-body.position.y}));
+  const left=L-Math.min(...local.map(v=>v.x))+gap;
+  const right=R-Math.max(...local.map(v=>v.x))-gap;
+  const floor=B-Math.max(...local.map(v=>v.y));
+  const obstacles=others.map(other=>{
+    const axes=[...body.axes,...other.axes].map(({x,y})=>{
+      const a=local.map(v=>v.x*x+v.y*y);
+      const b=other.vertices.map(v=>v.x*x+v.y*y);
+      return {x,y,min:Math.min(...b)-Math.max(...a)-gap,max:Math.max(...b)-Math.min(...a)+gap};
+    });
+    return {axes,other};
+  });
+  const candidates=[];
+  const count=Math.max(1,Math.ceil((right-left)/(size*.06)));
+  for(let i=0;i<=count;i++) {
+    const x=left+(right-left)*i/count;
+    let y=floor, penalty=0;
+    for(const {axes,other} of obstacles) {
+      let lo=-Infinity,hi=Infinity;
+      for(const a of axes) {
+        const d=x*a.x;
+        if(Math.abs(a.y)<1e-7) {
+          if(d<a.min || d>a.max) {lo=Infinity; break;}
+        } else {
+          const u=(a.min-d)/a.y,v=(a.max-d)/a.y;
+          lo=Math.max(lo,Math.min(u,v));
+          hi=Math.min(hi,Math.max(u,v));
+          if(lo>hi) break;
+        }
+      }
+      if(lo<=hi) y=Math.min(y,lo);
+      if(!other.isStatic && Math.abs(x-other.position.x)<size) penalty+=size;
+    }
+    if(y>=T) candidates.push({x,y,score:y-penalty-.16*Math.abs(x-preferred)});
   }
+  return candidates.sort((a,b)=>b.score-a.score);
+}
+
+function fits(body,x,y,others) {
   Body.setPosition(body,{x,y});
+  return !others.some(other=>Matter.Collision.collides(body,other)?.depth>.25);
+}
+
+function restore(item,pose,others) {
+  const {body,mask}=item;
+  if(pose) {
+    Body.setAngle(body,pose[2]);
+    const x=pose[0]*W,y=pose[1]*H;
+    if(x>=L && x<=R && y>=T && y<=B && fits(body,x,y,others) &&
+       body.bounds.min.x>=L-1 && body.bounds.max.x<=R+1 && body.bounds.max.y<=B+1 && !mask) return true;
+  }
+  for(const slot of lanes(body,item.preferred*W,others)) {
+    let {x,y}=slot;
+    if(mask) {
+      const [u,v]=mask.nearest((x-L)/(R-L),(y-T)/(B-T),R-L,B-T);
+      x=L+u*(R-L); y=T+v*(B-T);
+    }
+    if(fits(body,x,y,others)) return true;
+  }
+  return false;
+}
+
+function freeze(item) {
+  const {body,id}=item;
+  const {x,y}=body.position;
   Body.setStatic(body,true);
   item.img.dataset.settled='true';
   if (!item.preview) {
@@ -86,11 +172,56 @@ function settle(item) {
   }
 }
 
-// A full layer remains visible but releases its collision space for new drawings.
-function releaseLayer() {
-  for (const {body} of items.values()) if (body.isStatic) Composite.remove(world,body);
+function settle(item) {
+  const {body}=item;
+  const others=[...items.keys()].filter(b=>b!==body);
+  const {x,y}=body.position;
+  if (item.mask || y<T || others.some(b=>Matter.Collision.collides(body,b)?.depth>.25)) {
+    if (!restore(item,null,others)) {
+      Composite.remove(world,body);
+      items.delete(body);
+      item.img.style.opacity=0;
+      delete item.img.pose;
+      waiting.unshift(item);
+      return;
+    }
+  }
+  freeze(item);
 }
 
+function admit() {
+  while(waiting.length && !waiting[0].img.isConnected) waiting.shift();
+  if(!waiting.length || isFogging()) return;
+  const item=waiting[0];
+  const {body,img}=item;
+  const others=[...items.keys()];
+  if (!others.length && !item.animate) img.style.opacity=c.opacity;
+  const moving=others.some(b=>!b.isStatic);
+  if (!item.animate && restore(item,item.pose,others)) {
+    freeze(item);
+  } else {
+    Body.setAngle(body,item.angle);
+    const slot=lanes(body,item.preferred*W,others)[0];
+    if(!slot && others.length) {
+      if(!moving) refog();
+      return;
+    }
+    const x=slot?.x ?? (L+R)/2;
+    item.start=item.end=x/W;
+    item.age=0;
+    item.hit=false;
+    item.animate=true;
+    img.style.opacity=0;
+    Body.setVelocity(body,{x:0,y:0});
+    Body.setAngularVelocity(body,0);
+    Matter.Sleeping.set(body,false);
+    Body.setPosition(body,{x,y:Math.min(H*c.entry.y/100,-size*.54)});
+  }
+  waiting.shift();
+  items.set(body,item);
+  Composite.add(world,body);
+  draw(item);
+}
 Events.on(engine,'collisionStart',({pairs})=>{
   for (const {bodyA,bodyB} of pairs) {
     for (const body of [bodyA,bodyB]) {
@@ -121,8 +252,8 @@ function step() {
     if (!item.hit) {
       const t=Math.min(1,item.age/item.frames);
       const wave=Math.sin(item.phase+t*3*Math.PI);
-      const x=W*(item.start+(item.end-item.start)*t+c.drift/100*wave*Math.sin(Math.PI*t));
-      const margin=Math.min(size*.66,(R-L)/2);
+      const x=W*(item.start+(item.end-item.start)*t+Math.min(c.drift/100,size*.12/W)*wave*Math.sin(Math.PI*t));
+      const margin=Math.min(size*.4,(R-L)/2);
       const target=clamp(x,L+margin,R-margin);
       const speed=(B-H*c.entry.y/100)/item.frames;
       Body.setVelocity(body,{x:clamp((target-body.position.x)*.12,-6,6),
@@ -133,16 +264,12 @@ function step() {
       const elapsed=item.age-item.contact;
       item.img.style.opacity=c.opacity;
       if (body.isSleeping || elapsed>420 || (elapsed>45 && body.speed<.08 && body.angularSpeed<.002)) {
-        if (body.position.y<T && !item.released) {
-          releaseLayer();
-          item.released=true;
-          item.contact=item.age;
-          window.Matter.Sleeping.set(body,false);
-        } else settle(item);
+        settle(item);
       }
     }
   }
   Engine.update(engine,1000/60);
+  if(waiting.length && ++retry%12===0) admit();
 }
 
 let last,carry;
@@ -150,7 +277,7 @@ function tick(now) {
   carry+=Math.min(80,now-last);
   last=now;
   while (carry>=1000/60) { step(); carry-=1000/60; }
-  running=false;
+  running=waiting.length>0;
   for (const item of items.values()) {
     draw(item);
     if (!item.body.isStatic) running=true;
@@ -166,30 +293,20 @@ export function place(img,id,animate,mask,preview=false) {
   const start=(c.entry.x+c.entry.width*random(8))/100;
   const angle=(random(20)*2-1)*c.tilt*rad;
   const phase=random(24)*Math.PI*2;
-  let end=(L+(R-L)*random(0))/W;
-  // Aim every second preview drawing near its predecessor for a visible collision.
-  if (preview && document.images.length%2) {
-    const previous=[...items.values()].filter(item=>item.img.isConnected).at(-1);
-    if (previous) end=previous.end+(random(0)<.5?-1:1)*size*.24/W;
-  }
-  const body=Bodies.fromVertices(clamp(start*W,L+Math.min(size*.66,(R-L)/2),R-Math.min(size*.66,(R-L)/2)),H*c.entry.y/100,[shape.hull],{
-    restitution:c.bounce, friction:c.friction, frictionAir:.025, sleepThreshold:50
+  const preferred=clamp(start,L/W,R/W);
+  const body=Bodies.fromVertices(0,0,[shape.hull],{
+    restitution:c.bounce, friction:c.friction, frictionAir:.025, sleepThreshold:50,slop:.01
   });
   Body.setAngle(body,angle);
-  const item={body,img,id,mask,preview,centre:shape.centre,start,end,angle,phase,
+  const item={body,img,id,mask,preview,centre:shape.centre,preferred,angle,phase,animate,
     age:0,frames:60*c.seconds*(.85+.3*random(16)),spin:random(28)<.5?-1:1};
-  items.set(body,item);
-  Composite.add(world,body);
   Object.assign(img.style,{top:0,left:0,width:c.size+'vmin',height:c.size+'vmin',opacity:animate?0:c.opacity});
   document.body.append(img);
   if (!animate) {
-    let pose;
-    try { pose=JSON.parse(localStorage.getItem('misty-pose-'+id)); } catch {}
-    Body.setPosition(body,{x:pose?pose[0]*W:end*W,y:pose?pose[1]*H:T+random(4)*(B-T)});
-    if (pose) Body.setAngle(body,pose[2]);
-    settle(item);
+    try { item.pose=JSON.parse(localStorage.getItem('misty-pose-'+id)); } catch {}
   }
-  draw(item);
+  waiting.push(item);
+  if(waiting.length===1) admit();
   if (!running) {
     running=true;
     last=performance.now(); carry=1000/60;

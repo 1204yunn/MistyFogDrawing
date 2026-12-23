@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=4';
+﻿import c from './config.js?v=5';
 
 const layer = () => document.createElement('canvas').getContext('2d');
 const scene = layer(), frost = layer(), glass = layer(), holes = layer();
@@ -104,6 +104,7 @@ function coverage() {
   return total/(160*100*255);
 }
 
+export const isFogging=()=>!!fading;
 export function refog(manual=false) {
   if (fading) return;
   const group=new Set(current.filter(({img})=>img.isConnected && (manual || img.dataset.settled)).map(({img})=>img));
