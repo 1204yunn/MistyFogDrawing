@@ -2,26 +2,24 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { SlidingWater } from './water.js';
 import { CondensationRegions } from './condensation.js';
 import { GlassWiping } from './wiping.js';
-import { ArtworkResult } from './artwork-result.js?v=20261223';
+import { ArtworkResult } from './artwork-result.js?v=vapor23';
 import { DrawingStats } from './drawing-stats.js';
-import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=ice2';
-import './audio.js';
-
-// Older cached HTML may load the current entry point with an incompatible layout.
-if (!document.getElementById('coverage-bar') || !document.getElementById('intro-film-displacement')) {
-  const url = new URL(location.href);
-  if (url.searchParams.get('v') !== '20261208-2') {
-    url.searchParams.set('v', '20261208-2');
-    location.replace(url.href);
-  }
-  throw new Error('Incompatible opening markup');
-}
+import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=cloud23';
+import { playGoPop } from './audio.js?v=gopop';
 
 // Fixed V2 settings shared by shader uniforms and CPU simulations.
 // slideRatio is a fraction: 20% = 0.2.
 export const parameters = Object.freeze({ density: 0.5, size: 0.65, refraction: 1, fog: 0.8, slideRatio: 0.2, speed: 2, tailLength: 0.85, streakStrength: 2,
   regionCount: 4, regionIntensity: 0.5, regionSize: 1.4, microDensity: 0.8, regionBlur: 1,
   wipeStrength: 0.5, wipeRange: 1, refogSpeed: 1 });
+if (!document.getElementById('cloud-scene') || !document.getElementById('coverage-bar')) {
+  const url = new URL(location.href);
+  if (url.searchParams.get('v') !== 'cloud24') {
+    url.searchParams.set('v', 'cloud24');
+    location.replace(url.href);
+  }
+  throw new Error('Incompatible opening markup');
+}
 const status = document.querySelector('#status');
 const host = document.querySelector('#experiment');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,10 +266,12 @@ void main() {
   float height = drop.w;
 #endif
   vec3 base = background(uv);
-  // Match the gallery's blue glass beneath the mist, leaving the intro unchanged.
+  // Match the detection version after the intro.
   float reveal = smoothstep(.24,1.0,uFogGrowth);
-  float depthTint = clamp(.23*uv.x+.77*(1.0-uv.y),0.0,1.0);
-  vec3 glassBlue = mix(vec3(.37,.68,.83),vec3(.16,.41,.60),depthTint);
+  float side = smoothstep(.24,.98,uv.x);
+  vec3 glassBlue = vec3(188.,218.,233.)/255.0 * mix(1.02,.95,side);
+  vec2 lightDelta = (uv-vec2(.16,.79))*vec2(6.2,4.8);
+  glassBlue += vec3(.018,.021,.022)*exp(-dot(lightDelta,lightDelta));
   vec3 fogged = base;
   float clarity = 0.0;
   float mist = 0.0;
@@ -312,9 +312,15 @@ void main() {
   vec3 film = mix(diffuse,fogTint,.43);
   film = mix(film,vec3(dot(film,luminanceWeights)),.12*uFogGrowth);
   fogged = mix(base,film,filmAmount);
-  vec3 ice = mix(vec3(.78,.894,.951),vec3(.925,.983,1.0),
-    clamp(.24+.57*mist+.24*moisture.r,0.0,1.0));
+  vec3 ice = mix(vec3(195.,225.,239.),vec3(180.,212.,229.),side)/255.0;
   vec3 frostedBlue = mix(glassBlue,ice,smoothstep(.015,.31,filmAmount));
+  // Fade the original clear blue pane into the current palette as fog builds.
+  float coolingPhase = clamp((uSessionFog-.32)/.68,0.0,1.0);
+  float depthTint = clamp(.23*uv.x+.77*(1.0-uv.y),0.0,1.0);
+  vec3 coldPane = mix(vec3(.37,.68,.83),vec3(.16,.41,.60),depthTint);
+  float condensed = smoothstep(0.0,1.0,coolingPhase+
+    (mist-.5)*1.8*coolingPhase*(1.0-coolingPhase));
+  frostedBlue = mix(coldPane,frostedBlue,condensed);
   fogged = mix(fogged,frostedBlue,reveal*.93);
   fogged += grain*(.012+filmAmount*.032);
   if (uFogGrowth > 0.0 && uFogGrowth < 1.0) {
@@ -336,12 +342,9 @@ void main() {
 #if PERF_WIPE
   float dampEdge = 0.0;
   if (clarity > 0.0) {
-    float backdropLuma = dot(base,luminanceWeights);
-    // Restored color gives the clear stroke contrast against the white mist.
-    vec3 clearLight = mix(base+(base-vec3(backdropLuma))*.30,vec3(.62,.72,.73),.12);
-    clearLight = mix(clearLight,glassBlue,reveal*.95);
+    vec3 clearLight = vec3(172.,205.,222.)/255.0 * mix(1.02,.92,smoothstep(.24,.98,uv.x));
     dampEdge = smoothstep(.05,.31,clarity)*(1.0-smoothstep(.52,.97,clarity));
-    fogged = mix(fogged,clearLight,clarity*(1.0-dampEdge*(.14+.21*mist)));
+    fogged = mix(fogged,clearLight,.85*clarity*(1.0-dampEdge*(.14+.21*mist)));
 #if PERF_WATER && PERF_MOTION && defined(USE_WATER_CACHE)
     // The persistent wipe field already contains the position and direction of the wet rim.
     fogged = mix(fogged,background(uv-wipeShift(uv)*.42),dampEdge*.14);
@@ -529,6 +532,12 @@ resize();
 
 const glass = renderer.domElement;
 const participation = document.querySelector('#participation');
+// Capture before a button disables itself or closes its dialog.
+document.addEventListener('click', event => {
+  const button = event.target.closest?.('button');
+  if (!button || button.matches(':disabled') || button.closest('[inert]')) return;
+  void playGoPop().catch(error => console.warn('Button sound unavailable', error));
+}, true);
 const participationForm = document.querySelector('#participation-form');
 const consent = document.querySelector('#participation-consent');
 const startButton = document.querySelector('#participation-start');
@@ -619,8 +628,9 @@ function updateSession() {
   const seconds = Math.ceil(remaining / 1000);
   clockDisplay.hidden = waiting;
   countdownDisplay.hidden = !waiting;
-  if (waiting && countdownDisplay.textContent !== String(seconds)) {
-    countdownDisplay.textContent = seconds;
+  if (waiting && countdownDisplay.dataset.display !== String(seconds)) {
+    countdownDisplay.dataset.display = seconds;
+    countdownDisplay.setAttribute('aria-label', '準備倒數 ' + seconds + ' 秒');
     countdownAnimation?.cancel();
     if (!reducedMotion) {
       countdownAnimation = countdownDisplay.animate([
@@ -632,7 +642,8 @@ function updateSession() {
       countdownAnimation.currentTime = seconds * 1000 - remaining;
     }
   }
-  if (!waiting) clockDisplay.textContent = `剩餘 ${seconds} 秒`;
+  if (!waiting) clockDisplay.dataset.display = `剩餘 ${seconds} 秒`;
+  if (!waiting) clockDisplay.setAttribute('aria-label', clockDisplay.dataset.display);
   timer = setTimeout(updateSession, remaining - (seconds - 1) * 1000);
 }
 
@@ -653,18 +664,22 @@ function startSession() {
   if (phase !== 'expanding') resetGlass();
   summary.querySelectorAll('dd').forEach(value => { value.textContent = ''; });
   replay.hidden = true;
-  countdownDisplay.textContent = '';
+  countdownDisplay.dataset.display = '';
   const start = performance.now() + countdownMs;
   stats = new DrawingStats(start, start + drawingMs);
   updateSession();
 }
 
 consent.checked = false;
-consent.addEventListener('change', () => { startButton.disabled = !consent.checked; });
+consent.addEventListener('change', () => {
+  startButton.disabled = !consent.checked;
+  void playGoPop().catch(error => console.warn('Consent sound unavailable', error));
+});
 participationForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (phase !== 'consent' || !consent.checked) return;
   phase = 'expanding';
+
   startButton.disabled = true;
   consent.disabled = true;
   participation.inert = true;
@@ -888,3 +903,4 @@ if (new URLSearchParams(location.search).get('perf') === '1') {
 phase = 'consent';
 participation.hidden = false;
 requestAnimationFrame(animate);
+

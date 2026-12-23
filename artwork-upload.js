@@ -61,7 +61,7 @@ async function getToken(container, sitekey, signal) {
   }
 }
 
-export async function uploadArtwork({ blob, submissionId, container, config, signal, onVerified }) {
+export async function uploadArtwork({ blob, submissionId, container, config, signal, onVerified, onAccepted }) {
   const token = await getToken(container, config.turnstileSiteKey, signal);
   signal.throwIfAborted();
   onVerified();
@@ -79,5 +79,6 @@ export async function uploadArtwork({ blob, submissionId, container, config, sig
     body: blob,
   });
   if (!response.ok) throw new Error('Worker rejected upload');
+  onAccepted?.();
   return response.json();
 }

@@ -1,4 +1,4 @@
-﻿const trackUrl = new URL('./assets/water_ambient.mp3.mp3', import.meta.url);
+const trackUrl = new URL('./assets/water_ambient.mp3.mp3', import.meta.url);
 const level = .13;
 let context, starting, source;
 const activation = new AbortController();
@@ -56,3 +56,23 @@ for (const type of ['pointerdown', 'pointerup', 'keydown']) {
   document.addEventListener(type, startAmbientAudio, { passive: true, signal: activation.signal });
 }
 startAmbientAudio();
+
+export async function playGoPop() {
+  if (!context || context.state === 'closed') return;
+  if (context.state !== 'running') await context.resume();
+  const now = context.currentTime;
+  for (const [delay, pitch, volume] of [[0, 440, .105], [.085, 660, .065]]) {
+    const t = now + delay;
+    const bubble = context.createOscillator();
+    const envelope = context.createGain();
+    bubble.frequency.setValueAtTime(pitch * .68, t);
+    bubble.frequency.exponentialRampToValueAtTime(pitch * 1.5, t + .045);
+    bubble.frequency.exponentialRampToValueAtTime(pitch * 1.42, t + .14);
+    envelope.gain.setValueAtTime(0, t);
+    envelope.gain.linearRampToValueAtTime(volume, t + .007);
+    envelope.gain.exponentialRampToValueAtTime(.0001, t + .155);
+    bubble.connect(envelope).connect(context.destination);
+    bubble.start(t);
+    bubble.stop(t + .16);
+  }
+}

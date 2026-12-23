@@ -1,5 +1,5 @@
 import { uploadConfig } from './upload-config.js';
-import { uploadArtwork } from './artwork-upload.js';
+import { uploadArtwork } from './artwork-upload.js?v=vapor23';
 function encodePng(canvas) {
   return new Promise((resolve, reject) => canvas.toBlob(blob => {
     if (blob) resolve(blob);
@@ -112,16 +112,30 @@ export class ArtworkResult {
     this.uploadTitle.textContent = '正在上傳';
     this.uploadMessage.textContent = '正在進行人機驗證…';
     this.closeUpload.textContent = '取消上傳';
-    this.drops.classList.remove('is-falling', 'is-waiting');
+    const cloud=this.dialog.querySelector('.upload-frame');
+    const drops=Array.from(this.drops.children);
+    const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration=motion ? 480 : 0;
+    for(const node of [cloud,...drops]) {
+      node.getAnimations().forEach(animation=>animation.cancel());
+      node.style.opacity='';
+    }
     this.dialog.showModal();
-    // Flush the start state so a retry replays all five drops.
-    this.drops.getAnimations({ subtree: true });
-    if (!tooLarge) this.drops.classList.add('is-falling', 'is-waiting');
-    const dropsFinished = Promise.allSettled(
-      this.drops.getAnimations({ subtree: true })
-        .filter(animation => animation.animationName === 'artwork-drop-condense')
-        .map(animation => animation.finished),
-    );
+    let sequence=Promise.resolve();
+    const advance=(step,message)=>{
+      sequence=sequence.then(async ()=>{
+        if(signal.aborted || generation!==this.generation || this.uploadState!=='uploading') return;
+        this.uploadMessage.textContent=message;
+        const options={duration,fill:'forwards',easing:'ease-in-out'};
+        const drop=drops[step-1];
+        await Promise.allSettled([
+          cloud.animate([{opacity:getComputedStyle(cloud).opacity},{opacity:.2+.16*step}],options).finished,
+          drop.animate([{opacity:.19,transform:'translateY(-5px)'},{opacity:1,transform:'translateY(0)'}],options).finished
+        ]);
+      });
+      return sequence;
+    };
+    if(!tooLarge) advance(1,'正在進行人機驗證…');
     try {
       if (tooLarge) throw new Error('Artwork exceeds 2 MiB');
       const submissionId = this.submissionId ??= crypto.randomUUID();
@@ -133,26 +147,26 @@ export class ArtworkResult {
           ? { ...this.uploadConfig, endpoint: this.uploadConfig.endpoint + '?gallery=public-v1' }
           : this.uploadConfig,
         signal,
-        onVerified: () => {
-          if (generation === this.generation && !signal.aborted) this.uploadMessage.textContent = '正在等待雲端儲存確認…';
-        },
+        onVerified: () => advance(2,'驗證通過，正在上傳作品…'),
+        onAccepted: () => advance(3,'正在讀取雲端回覆…'),
       });
       if (generation !== this.generation) return;
+      advance(4,'正在確認儲存結果…');
       if (receipt?.ok !== true || receipt.submissionId !== submissionId ||
           typeof receipt.fileId !== 'string' || !/^[\w-]+$/.test(receipt.fileId)) {
         throw new Error('Invalid Drive receipt');
       }
-      await dropsFinished;
+      await advance(5,'正在完成上傳…');
       if (generation !== this.generation) return;
       signal.throwIfAborted();
-      this.drops.classList.remove('is-waiting');
+
       this.uploadState = 'complete';
       this.uploadTitle.textContent = '上傳完成';
       this.uploadMessage.textContent = '痕跡已成為展覽的一部分';
       this.closeUpload.textContent = '關閉';
     } catch {
       if (generation !== this.generation) return;
-      this.drops.classList.remove('is-waiting');
+
       this.uploadState = 'ready';
       this.submit.disabled = false;
       if (!signal.aborted) {

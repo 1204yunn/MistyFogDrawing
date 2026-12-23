@@ -5,243 +5,112 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#D9EFF8">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=pane1">
+  <link rel="stylesheet" href="./style.css?v=navylogo23">
+
 </head>
 <body>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
-  <svg id="glass-intro" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <radialGradient id="intro-surround-tone" cx="50%" cy="50%" r="68%">
-        <stop stop-color="#fff"/>
-        <stop offset=".51" stop-color="#fff"/>
-        <stop offset=".65" stop-color="#d7f3ff"/>
-        <stop offset=".82" stop-color="#39c0ec"/>
-        <stop offset="1" stop-color="#00a7de"/>
-      </radialGradient>
-      <radialGradient id="intro-surround-haze" cx="50%" cy="50%" r="65%">
-        <stop stop-color="#f8fbf8" stop-opacity=".44"/>
-        <stop offset=".42" stop-color="#f6faf8" stop-opacity=".36"/>
-        <stop offset=".72" stop-color="#f4faf8" stop-opacity=".24"/>
-        <stop offset="1" stop-color="#ecf5f3" stop-opacity=".17"/>
-      </radialGradient>
-      <radialGradient id="intro-surround-glow" cx="6%" cy="26%" r="19%">
-        <stop stop-color="#fff" stop-opacity=".72"/>
-        <stop offset=".43" stop-color="#fff" stop-opacity=".35"/>
-        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="intro-surround-glow-upper" href="#intro-surround-glow" cx="81%" cy="4%" r="24%"/>
-      <radialGradient id="intro-surround-glow-lower" href="#intro-surround-glow" cx="94%" cy="84%" r="15%"/>
-      <radialGradient id="intro-film" cx=".5" cy=".51" r=".56" fx=".52" fy=".53">
-        <stop stop-color="#e8f8ff" stop-opacity=".61"/>
-        <stop offset=".43" stop-color="#def2fb" stop-opacity=".57"/>
-        <stop offset=".68" stop-color="#d3ecf8" stop-opacity=".51"/>
-        <stop offset=".84" stop-color="#bfe2f2" stop-opacity=".40"/>
-        <stop offset="1" stop-color="#a3d2e7" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="intro-reflection" x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#fff" stop-opacity="0"/>
-        <stop offset=".47" stop-color="#fff" stop-opacity=".78"/>
-        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="intro-blue-halo" cx="15%" cy="62%" r="24%">
-        <stop stop-color="#243e83" stop-opacity=".21"/>
-        <stop offset=".4" stop-color="#243e83" stop-opacity=".09"/>
-        <stop offset="1" stop-color="#243e83" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="intro-blue-halo-right" href="#intro-blue-halo" cx="79%" cy="29%" r="14%"/>
-      <radialGradient id="intro-blue-halo-low" href="#intro-blue-halo" cx="67%" cy="82%" r="11%"/>
-      <radialGradient id="intro-yellow-halo" cx="34%" cy="28%" r="15%">
-        <stop stop-color="#fff28b" stop-opacity=".44"/>
-        <stop offset=".43" stop-color="#fff28b" stop-opacity=".19"/>
-        <stop offset="1" stop-color="#fff28b" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="intro-yellow-halo-right" href="#intro-yellow-halo" cx="87%" cy="61%" r="23%"/>
-      <radialGradient id="intro-yellow-halo-low" href="#intro-yellow-halo" cx="38%" cy="76%" r="9%"/>
-      <!-- The silhouette and overlap curves follow the reference in its original coordinates. -->
-      <path id="intro-pane" transform="scale(.338524)" d="M 425 885 C 420 783 496 710 597 735 C 636 743 659 756 678 781 C 714 621 859 479 1035 465 C 1153 455 1219 500 1248 518 C 1266 521 1293 421 1407 361 C 1395 276 1443 194 1536 167 C 1610 145 1680 176 1714 234 C 1770 153 1857 117 1963 121 C 2063 123 2131 171 2191 239 C 2284 195 2380 195 2474 228 C 2426 146 2510 61 2587 71 C 2690 78 2740 227 2646 329 C 2614 352 2620 370 2642 415 C 2718 559 2717 728 2641 881 C 2612 939 2623 957 2648 1031 C 2667 1090 2667 1158 2656 1228 C 2643 1289 2660 1304 2692 1335 C 2826 1448 2810 1637 2714 1738 C 2600 1855 2479 1782 2410 1684 C 2386 1651 2374 1592 2370 1557 C 2282 1574 2200 1543 2142 1507 C 2056 1557 1950 1562 1859 1539 C 1840 1648 1778 1716 1704 1744 C 1578 1785 1471 1682 1442 1521 C 1407 1530 1384 1533 1358 1534 C 1346 1648 1277 1734 1173 1785 C 1082 1830 989 1836 934 1797 C 828 1835 738 1839 651 1794 C 630 1812 598 1822 545 1824 C 368 1840 231 1716 228 1521 C 223 1356 328 1241 468 1207 C 500 1200 493 1179 488 1142 C 475 1087 484 1034 504 994 C 460 1000 426 949 425 885 Z"/>
-      <g id="intro-film-lobes" transform="scale(.338524)">
-        <path d="M 649 1794 C 520 1733 476 1622 481 1515 C 485 1397 486 1307 517 1227 C 467 1139 474 1026 532 960 C 600 876 744 867 839 918 C 912 954 942 1041 973 1132 C 1002 1211 1076 1256 1121 1348 C 1194 1497 1113 1691 996 1783 C 900 1841 751 1847 649 1794 Z"/>
-        <path d="M 879 1114 C 766 1113 683 981 675 854 C 661 675 768 501 952 471 C 1098 446 1226 486 1307 588 C 1388 689 1383 829 1310 933 C 1200 1086 1032 1143 879 1114 Z"/>
-        <path d="M 858 988 C 879 885 977 796 1096 777 C 1192 760 1270 798 1326 849 C 1420 827 1545 856 1634 928 C 1744 1019 1738 1192 1682 1311 C 1621 1444 1490 1534 1355 1533 C 1228 1531 1121 1454 1061 1335 C 930 1301 852 1185 853 1055 C 851 1027 854 1005 858 988 Z"/>
-        <path d="M 1264 772 C 1209 650 1245 498 1354 415 C 1484 313 1635 287 1762 355 C 1876 414 1933 547 1914 677 C 1891 832 1781 918 1648 944 C 1484 948 1335 894 1264 772 Z" opacity=".74"/>
-        <path d="M 1689 835 C 1604 731 1588 609 1604 475 C 1625 275 1760 118 1955 121 C 2119 122 2248 258 2294 433 C 2329 578 2288 738 2183 837 C 2058 955 1816 979 1689 835 Z"/>
-        <path d="M 2019 472 C 2061 308 2164 214 2324 205 C 2490 195 2610 317 2665 458 C 2721 602 2701 759 2634 895 C 2588 990 2484 1046 2367 1053 C 2236 1063 2130 1007 2063 906 C 1981 783 1988 587 2019 472 Z"/>
-        <path d="M 2143 1505 C 2061 1566 1939 1569 1848 1542 C 1711 1500 1615 1381 1602 1219 C 1588 1036 1641 874 1767 780 C 1873 701 1982 685 2071 714 C 2145 742 2205 782 2256 859 C 2384 822 2518 863 2589 962 C 2682 1091 2682 1268 2610 1388 C 2515 1548 2299 1608 2143 1505 Z"/>
-      </g>
-      <filter id="intro-film-fuse" x="-5%" y="-8%" width="110%" height="116%">
-        <feGaussianBlur stdDeviation="1.3"/>
-      </filter>
-      <radialGradient id="intro-rear-mist-tone">
-        <stop offset=".15" stop-color="#f3f7fa" stop-opacity=".72"/>
-        <stop offset=".52" stop-color="#dce6ee" stop-opacity=".55"/>
-        <stop offset=".76" stop-color="#b5c5d2" stop-opacity=".38"/>
-        <stop offset="1" stop-color="#a6bacb" stop-opacity="0"/>
-      </radialGradient>
-      <ellipse id="intro-mist-single" rx="63" ry="51" fill="url(#intro-rear-mist-tone)"/>
-      <g id="intro-mist-pair" fill="url(#intro-rear-mist-tone)">
-        <ellipse cx="-25" cy="8" rx="57" ry="45"/>
-        <ellipse cx="29" cy="-10" rx="45" ry="38"/>
-      </g>
-      <g id="intro-rear-mist-cluster" fill="url(#intro-rear-mist-tone)">
-        <ellipse cx="-38" cy="8" rx="59" ry="46" transform="rotate(-17 -38 8)"/>
-        <ellipse cx="10" cy="-10" rx="69" ry="57" transform="rotate(12 10 -10)"/>
-        <ellipse cx="55" cy="17" rx="42" ry="37"/>
-      </g>
-      <filter id="intro-film-ripple" x="-8%" y="-10%" width="116%" height="120%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".006 .009" numOctaves="1" seed="7" result="ripple"/>
-        <feDisplacementMap id="intro-film-displacement" in="SourceGraphic" in2="ripple" scale="0"
-          xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-      <filter id="intro-film-overlap" x="-5%" y="-8%" width="110%" height="116%">
-        <feGaussianBlur stdDeviation="3.7"/>
-      </filter>
-      <mask id="intro-film-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="650">
-        <use href="#intro-pane" fill="white" filter="url(#intro-film-fuse)"/>
-      </mask>
-      <filter id="intro-film-grain" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB">
-        <feGaussianBlur in="SourceAlpha" stdDeviation="19" result="softAlpha"/>
-        <feComposite in="SourceAlpha" in2="softAlpha" operator="arithmetic" k2="1" k3="-1" result="rim"/>
-        <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="2" seed="12"/>
-        <feColorMatrix type="matrix" values="0 0 0 0 .99  0 0 0 0 .99  0 0 0 0 1  5 0 0 0 -1.73"/>
-        <feComposite in2="rim" operator="in"/>
-      </filter>
-      <g id="intro-halos">
-        <rect width="1000" height="620" fill="url(#intro-blue-halo)"/>
-        <rect width="1000" height="620" fill="url(#intro-blue-halo-right)"/>
-        <rect width="1000" height="620" fill="url(#intro-blue-halo-low)"/>
-        <rect width="1000" height="620" fill="url(#intro-yellow-halo)"/>
-        <rect width="1000" height="620" fill="url(#intro-yellow-halo-right)"/>
-        <rect width="1000" height="620" fill="url(#intro-yellow-halo-low)"/>
-      </g>
-      <clipPath id="intro-surround-clip"><use href="#intro-surround" clip-rule="evenodd"/></clipPath>
-    </defs>
-    <path id="intro-surround" d="M0 0H100V100H0Z" fill="url(#intro-surround-tone)" fill-rule="evenodd" clip-rule="evenodd"/>
-    <g clip-path="url(#intro-surround-clip)" aria-hidden="true">
-      <svg id="intro-surround-haze-layer" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <rect width="100" height="100" fill="url(#intro-surround-haze)"/>
-        <rect width="100" height="100" fill="url(#intro-surround-glow)"/>
-        <rect width="100" height="100" fill="url(#intro-surround-glow-upper)"/>
-        <rect width="100" height="100" fill="url(#intro-surround-glow-lower)"/>
-      </svg>
-    </g>
-    <g id="intro-side-mist" opacity="0">
-      <g>
-        <g class="intro-side-mist-drift"><use href="#intro-rear-mist-cluster" transform="rotate(-19) scale(.88)"/></g>
-      </g>
-      <g>
-        <g class="intro-side-mist-drift"><use href="#intro-mist-single" transform="rotate(25) scale(.85)"/></g>
-      </g>
-      <g>
-        <g class="intro-side-mist-drift"><use href="#intro-mist-pair" transform="rotate(17) scale(.86)"/></g>
-      </g>
-      <g>
-        <g class="intro-side-mist-drift"><use href="#intro-rear-mist-cluster" transform="rotate(-21) scale(.82)"/></g>
-      </g>
-    </g>
-    <g id="intro-film-layer">
-      <g id="intro-rear-mist">
-        <g class="intro-rear-mist-puff">
-          <use href="#intro-rear-mist-cluster" transform="translate(274 163) rotate(-23) scale(.88)"/>
+  <div id="glass-intro" aria-hidden="true">
+    <svg viewBox="0 0 628 354" preserveAspectRatio="none">
+      <defs>
+        <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+          <circle cx="2" cy="2" r=".85" fill="white"/>
+        </pattern>
+        <radialGradient id="fade"><stop offset=".36" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+        <mask id="dot-mask"><ellipse cx="250" cy="140" rx="93" ry="84" fill="url(#fade)"/><ellipse cx="444" cy="195" rx="89" ry="92" fill="url(#fade)"/><ellipse cx="532" cy="64" rx="100" ry="97" fill="url(#fade)"/></mask>
+        <filter id="pillow" x="-35%" y="-35%" width="170%" height="170%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="soft"/>
+          <feComposite in="SourceAlpha" in2="soft" operator="out" result="edge"/>
+          <feFlood flood-color="#68c6e9"/>
+          <feComposite in2="edge" operator="in"/>
+          <feComposite in2="SourceGraphic" operator="over"/>
+        </filter>
+        <filter id="crease" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+        <path id="left-form" d="M-99 84C-122 48 -65 -7 -37 53Q-2 54 15 84C39 63 95 112 74 155Q67 171 50 183C53 242 -19 274 -59 220C-147 247 -144 125 -87 148Q-82 129 -99 84Z"/>
+        <path id="right-form" d="M565 -39C511 -66 533 -132 579 -127Q612 -126 623 -93Q657 -98 682 -75C750 -114 824 -21 775 34C785 106 711 157 656 109Q629 122 602 113C564 169 479 84 555 47Q555 26 565 -39Z"/>
+        <path id="middle-form" d="M275 99C295 38 380 26 425 69Q476 121 444 193Q461 205 472 226C541 220 545 323 481 319C448 392 357 370 322 331Q252 367 213 314C140 288 152 193 222 154Q238 112 275 99Z"/>
+      </defs>
+      <rect width="628" height="354" fill="#7fcdf4"/>
+      <rect width="628" height="354" mask="url(#dot-mask)" fill="url(#dots)"/>
+      <g id="cloud-scene" fill="white" stroke-linejoin="round">
+        <g class="float-left">
+          <use href="#left-form" stroke="#ffbcd2" stroke-width="9"/>
+          <use href="#left-form" stroke="#fff" stroke-width="5"/>
+          <use href="#left-form" stroke="#8cd4ef" stroke-width="2" filter="url(#pillow)"/>
+          <path d="M15 84Q44 74 55 105" fill="none" stroke="#83d3f2" stroke-width="7" stroke-linecap="round" filter="url(#crease)"/>
         </g>
-        <g class="intro-rear-mist-puff">
-          <use href="#intro-mist-single" transform="translate(714 102) rotate(12) scale(.67)"/>
+        <g class="float-right">
+          <use href="#right-form" stroke="#ffbcd2" stroke-width="9"/>
+          <use href="#right-form" stroke="#fff" stroke-width="5"/>
+          <use href="#right-form" stroke="#8cd4ef" stroke-width="2" filter="url(#pillow)"/>
+          <path d="M557 47Q586 43 590 25" fill="none" stroke="#83d3f2" stroke-width="7" stroke-linecap="round" filter="url(#crease)"/>
         </g>
-        <g class="intro-rear-mist-puff">
-          <use href="#intro-rear-mist-cluster" transform="translate(131 409) rotate(-53) scale(.74)"/>
-        </g>
-        <g class="intro-rear-mist-puff">
-          <use href="#intro-rear-mist-cluster" transform="translate(849 496) rotate(21) scale(.98)"/>
+        <g class="float-middle">
+          <use href="#middle-form" stroke="#ffbcd2" stroke-width="9"/>
+          <use href="#middle-form" stroke="#fff" stroke-width="5"/>
+          <use href="#middle-form" stroke="#8cd4ef" stroke-width="2" filter="url(#pillow)"/>
+          <path d="M275 99Q317 94 354 114 M222 154Q209 192 231 227 M444 193Q462 209 471 249 M312 310Q323 284 335 276" fill="none" stroke="#83d3f2" stroke-width="7" stroke-linecap="round" filter="url(#crease)"/>
         </g>
       </g>
-      <g id="intro-film-surface">
-        <g mask="url(#intro-film-mask)">
-          <rect width="1000" height="650" fill="#b7ddec" opacity=".47"/>
-          <g id="intro-film-mist">
-            <use href="#intro-film-lobes" fill="url(#intro-film)" filter="url(#intro-film-overlap)"/>
-          </g>
-          <g transform="scale(.338524)" fill="none" stroke="url(#intro-reflection)" stroke-linecap="round">
-            <path d="M2019 471 Q2101 154 2381 205" stroke-width="5.4"/>
-            <path d="M488 1566 Q534 1792 720 1816" stroke-width="4.6" opacity=".85"/>
-            <path d="M933 1801 Q1054 1748 1094 1580" stroke-width="4.6" opacity=".80"/>
-            <path d="M2130 1514 Q2228 1430 2279 1303" stroke-width="4.8"/>
-            <path d="M1550 873 Q1617 912 1654 946" stroke-width="3.6" opacity=".76"/>
-            <path d="M1348 850 Q1363 810 1362 760" stroke-width="3.8" opacity=".66"/>
-          </g>
-        </g>
-        <g id="intro-film-edge-grain" filter="url(#intro-film-grain)">
-          <use href="#intro-pane" filter="url(#intro-film-fuse)"/>
-        </g>
-      </g>
-    </g>
-  </svg>
-  <header class="identity"><span class="eyebrow">MISTY WATER LAB / EXPERIMENT 01</span><h1><img class="brand-logo" src="./assets/logo.png?v=20261208-2" width="1492" height="1054" alt="有點濕濕的" decoding="async"></h1></header>
+      <path id="window-trim" fill="white" fill-rule="evenodd" d="M0 0H628V354H0Z M16 38H309V149H16Z M319 38H387V28H617V149H319Z M16 160H617V208H602V295H319V273H309V295H16Z"/>
+    </svg>
+  </div>
+  <header class="identity"><span class="eyebrow">MISTY WATER LAB / EXPERIMENT 01</span><h1><img class="brand-logo" src="./assets/logo.png" width="1492" height="1054" alt="有點濕濕的" decoding="async"></h1></header>
   <div class="bottom-note">GLASS STUDY <span>01 / CONDENSATION</span></div>
   <p id="experience-clock" class="experience-clock" role="timer" hidden></p>
   <p id="preparation-countdown" class="preparation-countdown" role="timer" aria-label="準備倒數" hidden></p>
   <section id="participation" class="participation" aria-labelledby="participation-title" hidden>
     <div class="participation-copy">
-      <h2 id="participation-title" tabindex="-1">起霧了</h2>
-      <p>在這短短的三秒內會想在霧氣上畫些甚麼呢?<br>用手指或滑鼠擦開霧氣進行繪畫吧!</p>
-      <p class="participation-subtitle">完成後會成為展覽的一部分，請避免不雅內容呦!</p>
+      <h2 id="participation-title" tabindex="-1">起<span>霧了</span></h2>
+      <p>在這短短的三秒內會想在霧氣上畫些甚麼呢？用手指擦開霧氣進行繪畫吧！</p>
+      <p class="participation-subtitle" style="display:flex;align-items:center;gap:.28em;color:#f65e98;transform:scaleX(1.08);transform-origin:right center"><svg aria-hidden="true" width="1.24em" height="1em" viewBox="0 0 48 40" style="flex:none"><path fill="currentColor" d="M17 5Q24 -5 31 5L46 28Q52 39 39 39H9Q-4 39 2 28Z"/><path fill="white" d="M21.7 7h4.6l-1 19h-2.6Z"/><circle cx="24" cy="32" r="2.7" fill="white"/></svg><span style="display:inline-block;white-space:nowrap;letter-spacing:.18em;transform:scaleY(.82)">完成後會成為展覽的一部分，請避免不雅內容<span style="display:inline-block;transform:rotate(12deg) skewX(-6deg) scaleX(1.06)">呦</span>～</span></p>
     </div>
     <form id="participation-form">
       <label class="artwork-consent">
         <input id="participation-consent" data-public-gallery="yes" type="checkbox" autocomplete="off" required>
         <span>我同意將送出的作品用於畢業專題並在共創網站公開展示</span>
       </label>
-      <button id="participation-start" type="submit" disabled>開始體驗</button>
+      <button id="participation-start" type="submit" disabled aria-label="GO，開始體驗">G<span>O</span></button>
     </form>
   </section>
   <section id="artwork-result" class="result-panel" aria-labelledby="artwork-title" hidden>
     <div class="result-card">
       <svg class="puddle" viewBox="0 0 440 670" aria-hidden="true">
         <defs>
-          <path id="water-sticker" fill-rule="evenodd" d="
-            M43 147 Q26 81 108 76 L251 54 Q295 26 331 54 C387 38 421 78 403 134
-            C446 174 401 210 415 263 C437 318 394 344 408 391
-            C442 445 395 456 408 511 Q420 551 400 581 C423 639 377 659 327 643
-            Q281 661 233 647 L123 649 Q93 660 65 641 C14 639 24 586 36 563
-            C5 513 50 486 31 444 C12 415 27 383 34 351
-            C4 321 23 276 33 253 Q24 224 39 196 Q22 162 43 147 Z
-            M64 207 C57 147 115 122 169 135 C214 147 227 108 286 117
-            C322 119 324 148 352 153 C397 165 374 219 385 249
-            C406 306 364 317 375 352 C383 398 328 419 283 407
-            C239 391 221 420 174 416 C144 415 136 399 104 400
-            C49 402 40 357 56 316 C65 288 39 271 52 240 Q55 222 64 207 Z"/>
-          <filter id="pane-halo" x="-18%" y="-16%" width="136%" height="132%" color-interpolation-filters="sRGB">
-            <feGaussianBlur stdDeviation="7"/>
-          </filter>
-          <filter id="pane-soft" x="-12%" y="-10%" width="124%" height="120%">
-            <feGaussianBlur stdDeviation="2"/>
-          </filter>
-          <linearGradient id="pane-glaze" x1="0" y1="0" x2=".76" y2="1">
-            <stop stop-color="#f5fdff"/><stop offset=".23" stop-color="#a3e0f5"/>
-            <stop offset=".55" stop-color="#7ac8ed"/><stop offset=".82" stop-color="#acdef0"/>
-            <stop offset="1" stop-color="#66b7e3"/>
-          </linearGradient>
-          <linearGradient id="pane-rim" x2=".45" y2="1">
-            <stop stop-color="#eda4c4"/><stop offset=".31" stop-color="#ffcee1"/>
-            <stop offset=".56" stop-color="#ed94bb"/><stop offset="1" stop-color="#f5afcf"/>
-          </linearGradient>
-          <linearGradient id="time-wash" x1="0" y1="0" x2="1" y2=".1">
-            <stop stop-color="#8be3d9"/><stop offset=".26" stop-color="#a5efe0"/>
-            <stop offset=".4" stop-color="#ffd1df"/><stop offset=".59" stop-color="#ffbcd3"/>
-            <stop offset=".75" stop-color="#ffed9f"/><stop offset="1" stop-color="#fff5c6"/>
-          </linearGradient>
+          <pattern id="card-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+            <circle cx="2" cy="2" r="1.15" fill="#ffda43"/>
+          </pattern>
+          <radialGradient id="card-fade"><stop offset=".45" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+          <mask id="card-print"><circle cx="95" cy="105" r="89" fill="url(#card-fade)"/><circle cx="382" cy="505" r="97" fill="url(#card-fade)"/></mask>
+          <path id="sky-top" d="M84 160C83 106 128 76 174 82Q199 48 242 45C296 -21 426 27 416 133Q415 177 381 211Q403 238 404 275C456 312 421 399 369 400Q290 482 173 424C115 447 49 405 59 351C-2 316 1 210 84 160Z"/>
+          <path id="sky-bottom" d="M40 488C-9 432 34 360 93 372Q123 377 139 399Q183 382 222 417C278 357 392 395 389 477Q432 495 403 554C448 631 348 693 279 635Q225 679 161 642C77 682 -12 625 35 547Q16 516 40 488Z"/>
+          <mask id="sky-paper"><rect width="440" height="670" fill="white"/><use href="#sky-top" fill="black"/></mask>
+          <filter id="sky-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+          <clipPath id="sky-a"><use href="#sky-top"/></clipPath><clipPath id="sky-b"><use href="#sky-bottom"/></clipPath>
         </defs>
+        <g mask="url(#sky-paper)">
+          <path fill="white" d="M37 42H409V626H37Z"/>
+          <rect width="440" height="670" fill="url(#card-dots)" mask="url(#card-print)"/>
+        </g>
         <g stroke-linejoin="round">
-          <use href="#water-sticker" fill="url(#pane-glaze)" stroke="url(#pane-rim)" stroke-width="16"/>
-          <use href="#water-sticker" fill="none" stroke="white" stroke-width="21" opacity=".74" filter="url(#pane-halo)"/>
-          <use href="#water-sticker" fill="none" stroke="#fff" stroke-width="10" filter="url(#pane-soft)"/>
-          <use href="#water-sticker" fill="none" stroke="white" stroke-width="8"/>
-          <use href="#water-sticker" fill="none" stroke="#74c7ee" stroke-width="2.6"/>
+          <use href="#sky-top" stroke="#ffbdd5" stroke-width="19" fill="none"/>
+          <use href="#sky-top" stroke="white" stroke-width="13" fill="none"/>
+          <use href="#sky-top" stroke="#76cbfa" stroke-width="5" fill="none"/>
+          <g clip-path="url(#sky-a)">
+            <use href="#sky-top" fill="none" stroke="white" stroke-width="44" filter="url(#sky-soft)"/>
+            <path d="M84 160Q82 186 102 203 M242 45Q278 41 299 61 M381 211Q366 188 337 184" stroke="#7dcaf3" stroke-width="2" fill="none"/>
+          </g>
         </g>
-        <g stroke="white" stroke-width="3.5" stroke-linejoin="round">
-          <path d="M22 422 Q17 406 44 404 L213 393 Q241 391 245 416 L249 463 Q250 476 233 478 L50 491 Q28 492 27 475Z" fill="#ffefa3" transform="rotate(-4 130 440)"/>
-          <path d="M222 443 Q237 396 316 408 C352 411 402 414 414 446 Q428 487 375 491 Q332 495 302 483 C264 478 211 485 222 443Z" fill="#ffb9d3" transform="rotate(5 320 450)"/>
-          <path d="M17 518 Q21 482 69 483 Q104 481 126 492 Q149 503 171 490 Q207 470 263 483 Q288 491 309 502 Q342 510 367 494 C413 474 441 538 403 552 Q375 564 332 554 Q296 545 269 554 C230 566 186 541 149 553 Q101 570 75 556 Q11 549 17 518Z" fill="url(#time-wash)"/>
-          <path d="M286 58 C301 34 324 37 346 39 C378 41 401 50 404 77 Q408 118 370 123 C331 130 316 114 296 112 Q262 103 286 58Z" fill="#ffbcd5"/>
+        <g stroke-linejoin="round">
+          <use href="#sky-bottom" stroke="#ffbdd5" stroke-width="19" fill="#9bdaf0"/>
+          <use href="#sky-bottom" stroke="white" stroke-width="13" fill="none"/>
+          <use href="#sky-bottom" stroke="#76cbfa" stroke-width="5" fill="none"/>
+          <g clip-path="url(#sky-b)">
+            <use href="#sky-bottom" fill="none" stroke="white" stroke-width="44" filter="url(#sky-soft)"/>
+            <path d="M40 488Q55 466 86 466 M139 399Q117 403 102 419 M389 477Q383 455 358 445" stroke="#7dcaf3" stroke-width="2" fill="none"/>
+          </g>
         </g>
+        <path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 5" d="M62 497Q216 513 371 497"/>
       </svg>
       <h2 id="artwork-title" tabindex="-1" class="result-logo"><img src="./assets/logo.png" alt="有點濕濕的"></h2>
       <div class="result-window">
@@ -267,14 +136,32 @@
   </section>
   <dialog id="artwork-upload-dialog" aria-labelledby="artwork-upload-title">
     <h2 id="artwork-upload-title" aria-live="polite">正在上傳</h2>
-    <div id="artwork-upload-drops" aria-hidden="true">
+    <div class="upload-cloud" aria-hidden="true">
+      <svg class="upload-frame" viewBox="0 0 360 134" preserveAspectRatio="none">
+        <defs>
+          <path id="upload-outline" d="M46 102C-3 100 0 36 51 35C65 9 101 7 120 22Q151 2 179 22C206 2 241 10 255 28Q292 13 313 40C361 38 369 102 311 103Q285 132 244 111Q210 133 179 114Q145 133 113 110Q69 132 46 102Z"/>
+          <clipPath id="upload-cut"><use href="#upload-outline"/></clipPath>
+          <filter id="upload-glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+        <g stroke-linejoin="round">
+          <use href="#upload-outline" fill="#a5d3e5" stroke="#edbfd3" stroke-width="15"/>
+          <use href="#upload-outline" fill="none" stroke="#fffafd" stroke-width="11"/>
+          <use href="#upload-outline" fill="none" stroke="#2796cc" stroke-width="5"/>
+        </g>
+        <g clip-path="url(#upload-cut)">
+          <use href="#upload-outline" fill="none" stroke="white" stroke-width="22" filter="url(#upload-glow)"/>
+        </g>
+        <path d="M51 35Q44 43 45 53M255 28Q267 31 270 40M311 103Q318 93 317 85" fill="none" stroke="#3097cb" stroke-width="1.2"/>
+        <g fill="#fff19b"><circle cx="32" cy="69" r="2.2"/><circle cx="38" cy="76" r="1.4"/><circle cx="325" cy="64" r="2"/><circle cx="330" cy="57" r="1.4"/></g>
+      </svg>
+      <div id="artwork-upload-drops" aria-hidden="true">
       <svg viewBox="0 0 32 40">
         <defs>
           <radialGradient id="artwork-drop-water" cx="34%" cy="36%" r="73%">
             <stop stop-color="#fff" stop-opacity=".90"/>
             <stop offset=".32" stop-color="#dff5f7" stop-opacity=".56"/>
-            <stop offset=".76" stop-color="#8fcbdd" stop-opacity=".53"/>
-            <stop offset="1" stop-color="#72a7b8" stop-opacity=".70"/>
+            <stop offset=".76" stop-color="#77c5ec" stop-opacity=".95"/>
+            <stop offset="1" stop-color="#3895ca" stop-opacity=".95"/>
           </radialGradient>
         </defs>
         <path id="artwork-drop-shape" d="M16 3C13 9 5 19 5 26a11 11 0 0 0 22 0C27 19 19 9 16 3Z"/>
@@ -284,6 +171,7 @@
       <svg viewBox="0 0 32 40"><use href="#artwork-drop-shape"/></svg>
       <svg viewBox="0 0 32 40"><use href="#artwork-drop-shape"/></svg>
     </div>
+    </div>
     <p id="artwork-upload-message" role="status"></p>
     <div id="artwork-turnstile" hidden></div>
     <button id="artwork-upload-close" type="button" autofocus>取消上傳</button>
@@ -292,7 +180,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js?v=pane1').catch(error => {
+    import('./main.js?v=consentpop').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');
