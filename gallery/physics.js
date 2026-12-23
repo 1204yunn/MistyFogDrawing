@@ -1,6 +1,6 @@
-﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=10';
-import { paint, refog, isFogging } from './glass.js?v=10';
-import c from './config.js?v=10';
+﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=11';
+import { paint, refog, isFogging } from './glass.js?v=11';
+import c from './config.js?v=11';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -37,7 +37,6 @@ function outline(img) {
   return { hull, centre };
 }
 
-const divider=[];
 function boundaries() {
   L=W*c.area.x/100; R=L+W*c.area.width/100;
   T=H*c.area.y/100; B=T+H*c.area.height/100;
@@ -49,16 +48,9 @@ function boundaries() {
     Bodies.rectangle(L-100,B/2,200,B*3,fixed),
     Bodies.rectangle(R+100,B/2,200,B*3,fixed)
   ];
-  if(vessel && c.divider?.length) {
-    // Closed curved lip inside the container, separate from its outer silhouette.
-    c.divider.forEach(([x,y],i)=>{
-      const [u,v]=c.divider[(i+1)%c.divider.length];
-      divider.push(Bodies.rectangle((x+u)/2,(y+v)/2,Math.hypot(u-x,v-y)+4,7,
-        {...fixed,angle:Math.atan2(v-y,u-x),friction:.24,plugin:{divider:true}}));
-    });
-  }
+  // Internal seams are visual only. Only the outside silhouette blocks motion.
   if(vessel) for(const wall of walls) wall.collisionFilter.category=2;
-  Composite.add(world,[...walls,...divider]);
+  Composite.add(world,walls);
 }
 boundaries();
 new MutationObserver(records=>{
@@ -87,7 +79,7 @@ function lanes(body,preferred,others,arrival=false) {
   const left=L-Math.min(...local.map(v=>v.x))+gap;
   const right=R-Math.max(...local.map(v=>v.x))-gap;
   const floor=B-Math.max(...local.map(v=>v.y));
-  const obstacles=[...others,...divider].map(other=>{
+  const obstacles=others.map(other=>{
     const axes=[...body.axes,...other.axes].map(({x,y})=>{
       const a=local.map(v=>v.x*x+v.y*y);
       const b=other.vertices.map(v=>v.x*x+v.y*y);
@@ -154,7 +146,7 @@ function lanes(body,preferred,others,arrival=false) {
 function fits(body,x,y,others) {
   Body.setPosition(body,{x,y});
   if(vessel && !profile(body.vertices)(0,0,-5)) return false;
-  return ![...others,...divider].some(other=>Matter.Collision.collides(body,other)?.depth>.25);
+  return !others.some(other=>Matter.Collision.collides(body,other)?.depth>.25);
 }
 
 function restore(item,pose,others) {
@@ -231,7 +223,12 @@ function admit() {
     Body.setAngle(body,item.angle);
     const slot=lanes(body,item.preferred*W,others,true)[0];
     if(!slot) {
-      if(!moving) refog();
+      // A full inlet can stay blocked by a moving pile. Fade its settled base.
+      item.blocked=(item.blocked||0)+1;
+      if(!moving || (item.blocked>=40 && others.some(b=>b.isStatic))) {
+        item.blocked=0;
+        refog();
+      }
       return;
     }
     lastEntry=slot.x;
@@ -266,11 +263,7 @@ Events.on(engine,'collisionStart',({pairs})=>{
       item.hit=true;
       item.contact=item.age;
       const other=body===bodyA?bodyB:bodyA;
-      if(other.plugin?.divider) {
-        const sign=body.position.x<382?-1:1;
-        Body.setAngularVelocity(body,body.angularVelocity+sign*c.roll*rad);
-        Body.setVelocity(body,{x:body.velocity.x+sign*1.6,y:body.velocity.y});
-      } else if (items.has(other)) {
+      if (items.has(other)) {
         const dx=body.position.x-other.position.x;
         const sign=Math.sign(dx) || item.spin;
         Body.setAngularVelocity(body,body.angularVelocity+sign*c.roll*rad);
@@ -309,7 +302,7 @@ function step() {
       item.img.style.opacity=c.opacity*Math.min(1,t*6);
     } else {
       const elapsed=item.age-item.contact;
-      // Keep rolling toward open space after brushing the inner lip.
+      // Keep rolling toward open space after a collision.
       if(vessel && body.position.y>730 && body.position.y<1120 && !body.isSleeping && elapsed<180) {
         const vx=clamp((item.end*W-body.position.x)*.016,-3,3);
         Body.setVelocity(body,{x:body.velocity.x*.9+vx*.1,y:body.velocity.y});
@@ -320,14 +313,12 @@ function step() {
       if(item.still>=20) {
         item.still=0;
         const rests=supported(body);
-        const atLip=vessel && body.position.y>450 && body.position.y<730;
-        if(rests && (!atLip || item.rollAttempts>=2)) {
+        if(rests) {
           freeze(item);
         } else {
           Matter.Sleeping.set(body,false);
           const dir=body.position.x<500 ? 1 : -1;
-          if(rests) item.rollAttempts=(item.rollAttempts||0)+1;
-          Body.setVelocity(body,{x:dir*(rests?2.6:1),y:rests?-.7:1});
+          Body.setVelocity(body,{x:dir,y:1});
           Body.setAngularVelocity(body,dir*.021);
         }
       }
