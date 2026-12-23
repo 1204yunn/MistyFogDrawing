@@ -81,4 +81,12 @@ async function poll() {
   catch (error) { console.warn(error); }
   finally { setTimeout(poll,c.pollMs); }
 }
-poll();
+if (new URL(import.meta.url).searchParams.has('preview')) {
+  const { preview } = await import('./preview.js');
+  preview(img => {
+    if (document.images.length >= c.maximum) document.images[0]?.remove();
+    place(img, crypto.randomUUID(), true);
+  });
+} else {
+  poll();
+}
