@@ -2,7 +2,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { SlidingWater } from './water.js';
 import { CondensationRegions } from './condensation.js';
 import { GlassWiping } from './wiping.js';
-import { ArtworkResult } from './artwork-result.js';
+import { ArtworkResult } from './artwork-result.js?v=20261223';
 import { DrawingStats } from './drawing-stats.js';
 import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=20261208-2';
 import './audio.js';

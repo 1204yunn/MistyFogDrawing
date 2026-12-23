@@ -129,7 +129,9 @@ export class ArtworkResult {
         blob: this.artworkBlob,
         submissionId,
         container: this.turnstileContainer,
-        config: this.uploadConfig,
+        config: document.querySelector('#participation-consent[data-public-gallery=yes]:checked')
+          ? { ...this.uploadConfig, endpoint: this.uploadConfig.endpoint + '?gallery=public-v1' }
+          : this.uploadConfig,
         signal,
         onVerified: () => {
           if (generation === this.generation && !signal.aborted) this.uploadMessage.textContent = '正在等待雲端儲存確認…';

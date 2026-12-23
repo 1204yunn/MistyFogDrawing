@@ -1,0 +1,15 @@
+﻿export default {
+  background: '', // 例如 './background.jpg'，留空使用測試漸層
+  size: 18, // 作品最長邊，占螢幕短邊百分比
+  seconds: 11, // 飄落秒數，越小越快
+  drift: 4, // 水平漂移幅度，占螢幕寬度百分比
+  rotation: 7, // 旋轉角度
+  opacity: 0.83,
+  // 以下座標以左上為原點，單位為螢幕寬、高百分比
+  entry: { x: 10, y: -8, width: 80 },
+  area: { x: 12, y: 60, width: 76, height: 30 },
+  mask: '', // 例如 './mask.png'，縮放至 area，作品中心落在不透明處
+  alpha: 128, // 遮罩最低不透明度 1–255
+  maximum: 80,
+  pollMs: 4000,
+};

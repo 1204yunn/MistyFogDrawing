@@ -186,8 +186,8 @@
     </div>
     <form id="participation-form">
       <label class="artwork-consent">
-        <input id="participation-consent" type="checkbox" autocomplete="off" required>
-        <span>我已閱讀並同意作品使用於畢業專題</span>
+        <input id="participation-consent" data-public-gallery="yes" type="checkbox" autocomplete="off" required>
+        <span>我同意將送出的作品用於畢業專題並在共創網站公開展示</span>
       </label>
       <button id="participation-start" type="submit" disabled>開始體驗</button>
     </form>
@@ -244,7 +244,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js?v=20261208-2').catch(error => {
+    import('./main.js?v=20261223').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');
