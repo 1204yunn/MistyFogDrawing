@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>飄落預覽｜有點濕濕的</title>
 <style>
-body { margin:0; overflow:hidden; background:linear-gradient(#f1f6f6,#b4cccf) center/cover fixed }
+body { margin:0; overflow:hidden; background:white }
 img { clip-path:inset(100%); position:absolute; object-fit:contain; pointer-events:none }
-nav { position:fixed; z-index:1; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:5px; white-space:nowrap; width:max-content; max-width:98%; flex-wrap:wrap; justify-content:center }
+nav { position:fixed; z-index:1; top:calc(50% + min(58vw,32.625vh)); left:50%; transform:translateX(-50%); display:flex; gap:5px; white-space:nowrap; width:max-content; max-width:98%; flex-wrap:wrap; justify-content:center }
 button { background:#ffffffcd; color:#315862; border:1px solid #31586230; border-radius:22px; padding:9px 8px; cursor:pointer }
 button:hover { background:white }
 </style>
@@ -16,5 +16,6 @@ button:hover { background:white }
 <input hidden multiple type="file" accept="image/png" id="files">
 <button id="fog">重新起霧</button><button id="reset">清空</button>
 </nav>
-<script src="./matter.min.js"></script><script type="module" src="./display.js?preview=5"></script>
+<script src="./matter.min.js"></script><script type="module" src="./display.js?preview=6"></script>
 </html>
+

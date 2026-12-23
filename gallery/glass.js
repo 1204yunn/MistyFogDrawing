@@ -1,24 +1,21 @@
-﻿import c from './config.js?v=5';
+﻿import { load,mask,fraction } from './vessel.js?v=6';
+import c from './config.js?v=6';
 
 const layer = () => document.createElement('canvas').getContext('2d');
 const scene = layer(), frost = layer(), glass = layer(), holes = layer();
 for (const ctx of [scene,glass]) {
-  Object.assign(ctx.canvas.style,{position:'fixed', inset:0, width:'100%',height:'100%',pointerEvents:'none'});
+  Object.assign(ctx.canvas.style,{position:'fixed', inset:0, margin:'auto',width:'min(100vw,56.25vh)',height:'min(100vh,177.777778vw)',pointerEvents:'none'});
   document.body.prepend(ctx.canvas);
 }
 scene.canvas.after(glass.canvas);
-const photo = new Image();
+const photo=await load(c.background);
 let width,height,ratio;
-let current = [];
-if (c.background) {
-  photo.onload = build;
-  photo.src = c.background;
-}
-
+let current=[];
 function build() {
-  ratio = Math.min(devicePixelRatio, 2, 2200/Math.max(innerWidth,innerHeight));
-  width = Math.round(innerWidth*ratio);
-  height = Math.round(innerHeight*ratio);
+  const unit=Math.min(innerWidth/9,innerHeight/16);
+  ratio=Math.min(devicePixelRatio,2,2200/(16*unit));
+  width=Math.round(unit*9*ratio);
+  height=Math.round(unit*16*ratio);
   for (const ctx of [scene,frost,glass,holes]) {
     ctx.canvas.width=width;
     ctx.canvas.height=height;
@@ -31,13 +28,14 @@ function build() {
   function glow(ctx,x,y,r,color) {
     const grad=ctx.createRadialGradient(x,y,0,x,y,r);
     grad.addColorStop(0,color);
-    grad.addColorStop(1,'transparent');
+    grad.addColorStop(1,color.slice(0,7)+'00');
     ctx.fillStyle=grad;
     ctx.fillRect(x-r,y-r,r*2,r*2);
   }
-  if (photo.naturalWidth) {
+  if (photo?.naturalWidth) {
     const s=Math.max(width/photo.naturalWidth,height/photo.naturalHeight);
     const w=photo.naturalWidth*s,h=photo.naturalHeight*s;
+    scene.filter="none";
     scene.drawImage(photo,(width-w)/2,(height-h)/2,w,h);
   } else {
     const gradient=scene.createLinearGradient(0,0,width*.35,height);
@@ -60,7 +58,7 @@ function build() {
   frost.filter='blur('+c.blur*ratio+'px)';
   frost.drawImage(scene.canvas,0,0);
   frost.filter='none';
-  frost.fillStyle='rgba(226,240,242,'+c.fog+')';
+  frost.fillStyle='rgba(235,251,255,'+c.fog+')';
   frost.fillRect(0,0,width,height);
   for(let i=0;i<32;i++)
     glow(frost,random()*width,random()*height,(.08+random()*.32)*height,
@@ -71,7 +69,7 @@ function build() {
     for(let k=0;k<3;k++) pixels.data[i+k]+=noise;
   }
   frost.putImageData(pixels,0,0);
-  for(let i=0;i<innerWidth*innerHeight*c.drops;i++) {
+  for(let i=0;i<width*height/ratio/ratio*c.drops;i++) {
     const x=random()*width,y=random()*height;
     const r=ratio*(.45+Math.pow(random(),7)*3.6);
     const g=frost.createRadialGradient(x,y-r*.3,0,x,y,r);
@@ -81,6 +79,24 @@ function build() {
     g.addColorStop(1,'#ffffff00');
     frost.fillStyle=g;
     frost.fillRect(x-r,y-r,2*r,2*r);
+  }
+  if(mask) {
+    frost.globalCompositeOperation='destination-in';
+    frost.drawImage(mask,0,0,width,height);
+    frost.globalCompositeOperation='source-over';
+    // Keep the outer illustration intact; deepen the clear glass inside.
+    const clear=layer();
+    clear.canvas.width=width; clear.canvas.height=height;
+    clear.drawImage(scene.canvas,0,0);
+    clear.globalCompositeOperation='source-atop';
+    const tint=clear.createLinearGradient(0,0,width,height);
+    tint.addColorStop(0,'#1971a981');
+    tint.addColorStop(1,'#044979c2');
+    clear.fillStyle=tint;
+    clear.fillRect(0,0,width,height);
+    clear.globalCompositeOperation='destination-in';
+    clear.drawImage(mask,0,0,width,height);
+    scene.drawImage(clear.canvas,0,0);
   }
   paint(current);
 }
@@ -101,7 +117,7 @@ function coverage() {
   const pixels=meter.getImageData(0,0,160,100).data;
   let total=0;
   for (let i=3;i<pixels.length;i+=4) total+=pixels[i];
-  return total/(160*100*255);
+  return total/(160*100*255*fraction);
 }
 
 export const isFogging=()=>!!fading;
@@ -173,6 +189,10 @@ export function paint(items) {
       if (lastCount && (coverage()>=c.refogAt || full)) refog();
     }
     strokes(current.filter(({img})=>!img.dataset.settled));
+  }
+  if(mask) {
+    holes.globalCompositeOperation='destination-in';
+    holes.drawImage(mask,0,0,width,height);
   }
   holes.globalCompositeOperation='source-in';
   holes.fillStyle='white';

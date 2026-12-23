@@ -1,5 +1,6 @@
-﻿import { paint, refog, isFogging } from './glass.js?v=5';
-import c from './config.js?v=5';
+﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=6';
+import { paint, refog, isFogging } from './glass.js?v=6';
+import c from './config.js?v=6';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -8,7 +9,7 @@ const items = new Map();
 const size = c.size*10;
 const rad = Math.PI/180;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
-let W,H,L,R,T,B,walls = [], running = false;
+let L,R,T,B,walls = [], running = false;
 
 // Sample the alpha silhouette, keeping the offset between artwork and mass centre.
 function outline(img) {
@@ -36,49 +37,20 @@ function outline(img) {
   return { hull, centre };
 }
 
-function resize() {
-  const unit = Math.min(innerWidth,innerHeight)/1000;
-  const oldW=W, oldH=H;
-  W=innerWidth/unit; H=innerHeight/unit;
+function boundaries() {
   L=W*c.area.x/100; R=L+W*c.area.width/100;
   T=H*c.area.y/100; B=T+H*c.area.height/100;
-  for (const wall of walls) Composite.remove(world,wall);
-  const fixed = {isStatic:true,friction:.65};
-  walls = [
+  const fixed={isStatic:true,friction:.55};
+  walls=edges.map(([x,y,u,v])=>Bodies.rectangle((x+u)/2,(y+v)/2,
+    Math.hypot(u-x,v-y)+5,6,{...fixed,angle:Math.atan2(v-y,u-x)}));
+  if(!vessel) walls=[
     Bodies.rectangle(W/2,B+100,W*3,200,fixed),
     Bodies.rectangle(L-100,B/2,200,B*3,fixed),
     Bodies.rectangle(R+100,B/2,200,B*3,fixed)
   ];
   Composite.add(world,walls);
-  // Repack from the base upward after an aspect change.
-  const previous=[...items.values()].sort((a,b)=>b.body.position.y-a.body.position.y);
-  items.clear();
-  for(const item of previous) {
-    const {body,img}=item;
-    const p=body.position;
-    const pose=[p.x/oldW,p.y/oldH,body.angle];
-    if(body.isStatic && restore(item,pose,[...items.keys()])) {
-      freeze(item);
-      items.set(body,item);
-      draw(item);
-    } else {
-      Composite.remove(world,body);
-      Body.setStatic(body,false);
-      delete img.dataset.settled;
-      delete img.pose;
-      img.style.opacity=0;
-      item.animate=true;
-      waiting.push(item);
-    }
-  }
-  if(previous.length && waiting.length && !running) {
-    running=true;
-    last=performance.now(); carry=1000/60;
-    requestAnimationFrame(tick);
-  }
 }
-resize();
-window.addEventListener('resize',()=>{ resize(); paint(items.values()); });
+boundaries();
 new MutationObserver(()=>{
   for (const [body,item] of items) if (!item.img.isConnected) {
     Composite.remove(world,body);
@@ -112,6 +84,7 @@ function lanes(body,preferred,others) {
     });
     return {axes,other};
   });
+  const contains=profile(local);
   const candidates=[];
   const count=Math.max(1,Math.ceil((right-left)/(size*.06)));
   for(let i=0;i<=count;i++) {
@@ -133,30 +106,39 @@ function lanes(body,preferred,others) {
       if(lo<=hi) y=Math.min(y,lo);
       if(!other.isStatic && Math.abs(x-other.position.x)<size) penalty+=size;
     }
-    if(y>=T) candidates.push({x,y,score:y-penalty-.16*Math.abs(x-preferred)});
+    let entry=Math.min(H*c.entry.y/100,-size*.54);
+    if(vessel) {
+      let bottom;
+      for(let scan=y;scan>=T;scan-=10) {
+        if(contains(x,scan,9)) {
+          if(bottom===undefined) bottom=scan;
+          entry=scan;
+        } else if(bottom!==undefined) break;
+      }
+      if(bottom===undefined) continue;
+      y=bottom;
+    }
+    if(y>=T) candidates.push({x,y,entry,score:y-penalty-.16*Math.abs(x-preferred)});
   }
   return candidates.sort((a,b)=>b.score-a.score);
 }
 
 function fits(body,x,y,others) {
   Body.setPosition(body,{x,y});
+  if(vessel && !profile(body.vertices)(0,0,-5)) return false;
   return !others.some(other=>Matter.Collision.collides(body,other)?.depth>.25);
 }
 
 function restore(item,pose,others) {
-  const {body,mask}=item;
+  const {body}=item;
   if(pose) {
     Body.setAngle(body,pose[2]);
     const x=pose[0]*W,y=pose[1]*H;
     if(x>=L && x<=R && y>=T && y<=B && fits(body,x,y,others) &&
-       body.bounds.min.x>=L-1 && body.bounds.max.x<=R+1 && body.bounds.max.y<=B+1 && !mask) return true;
+       body.bounds.min.x>=L-1 && body.bounds.max.x<=R+1 && body.bounds.max.y<=B+1 ) return true;
   }
   for(const slot of lanes(body,item.preferred*W,others)) {
     let {x,y}=slot;
-    if(mask) {
-      const [u,v]=mask.nearest((x-L)/(R-L),(y-T)/(B-T),R-L,B-T);
-      x=L+u*(R-L); y=T+v*(B-T);
-    }
     if(fits(body,x,y,others)) return true;
   }
   return false;
@@ -176,7 +158,7 @@ function settle(item) {
   const {body}=item;
   const others=[...items.keys()].filter(b=>b!==body);
   const {x,y}=body.position;
-  if (item.mask || y<T || others.some(b=>Matter.Collision.collides(body,b)?.depth>.25)) {
+  if ((vessel && !profile(body.vertices)(0,0,-6)) || y<T || others.some(b=>Matter.Collision.collides(body,b)?.depth>.25)) {
     if (!restore(item,null,others)) {
       Composite.remove(world,body);
       items.delete(body);
@@ -202,7 +184,7 @@ function admit() {
   } else {
     Body.setAngle(body,item.angle);
     const slot=lanes(body,item.preferred*W,others)[0];
-    if(!slot && others.length) {
+    if(!slot) {
       if(!moving) refog();
       return;
     }
@@ -215,7 +197,7 @@ function admit() {
     Body.setVelocity(body,{x:0,y:0});
     Body.setAngularVelocity(body,0);
     Matter.Sleeping.set(body,false);
-    Body.setPosition(body,{x,y:Math.min(H*c.entry.y/100,-size*.54)});
+    Body.setPosition(body,{x,y:slot.entry});
   }
   waiting.shift();
   items.set(body,item);
@@ -286,7 +268,7 @@ function tick(now) {
   if (running) requestAnimationFrame(tick);
 }
 
-export function place(img,id,animate,mask,preview=false) {
+export function place(img,id,animate,preview=false) {
   const shape=outline(img);
   if (!shape) return;
   const random=i=>parseInt(id.replaceAll('-','').slice(i,i+4),16)/65536;
@@ -298,7 +280,7 @@ export function place(img,id,animate,mask,preview=false) {
     restitution:c.bounce, friction:c.friction, frictionAir:.025, sleepThreshold:50,slop:.01
   });
   Body.setAngle(body,angle);
-  const item={body,img,id,mask,preview,centre:shape.centre,preferred,angle,phase,animate,
+  const item={body,img,id,preview,centre:shape.centre,preferred,angle,phase,animate,
     age:0,frames:60*c.seconds*(.85+.3*random(16)),spin:random(28)<.5?-1:1};
   Object.assign(img.style,{top:0,left:0,width:c.size+'vmin',height:c.size+'vmin',opacity:animate?0:c.opacity});
   document.body.append(img);

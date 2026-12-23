@@ -1,10 +1,10 @@
 ﻿const config = {
-  background: '', // 例如 './background.jpg'，留空使用藍綠水面
-  blur: 28, // 霧面模糊半徑 px
+  background: './container.png', // 例如 './background.jpg'，留空使用藍綠水面
+  blur: 5, // 霧面模糊半徑 px
   fog: 0.62, // 霧氣濃度 0–1
   grain: 14, // 磨砂顆粒強度
   drops: 0.003, // 每平方像素的凝結水珠數量
-  size: 18, // 作品最長邊，占螢幕短邊百分比
+  size: 24, // 作品最長邊，占螢幕短邊百分比
   seconds: 11, // 飄落秒數，越小越快
   drift: 4, // 水平漂移幅度，占螢幕寬度百分比
   rotation: 7, // 旋轉角度
@@ -16,12 +16,14 @@
   opacity: 1,
   // 以下座標以左上為原點，單位為螢幕寬、高百分比
   entry: { x: 10, y: -8, width: 80 },
-  area: { x: 12, y: 60, width: 76, height: 30 },
-  mask: '', // 例如 './mask.png'，縮放至 area，作品中心落在不透明處
+  area: { x: 0, y: 0, width: 100, height: 100 },
+  mask: './mask.png', // 例如 './mask.png'，以 9:16 畫布對齊底圖
+  // 遮罩對齊容器內框，以原始 2250 × 4000 畫布為基準
+  maskBox: { x: 47, y: -9, width: 2156, height: 3825 },
   alpha: 128, // 遮罩最低不透明度 1–255
   refogAt: 0.48, // 落點區域已擦開的比例
   refogSeconds: 5, // 重新起霧時間
-  previewSize: 30, // 預覽圖形最長邊，單位 vmin
+  previewSize: 24, // 預覽圖形最長邊，單位 vmin
   previewBrush: 22, // 示範圖筆寬，原本 10
   previewInterval: 1450, // 毫秒
   maximum: 80,
