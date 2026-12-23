@@ -26,7 +26,8 @@
   maskBox: { x: 47, y: -9, width: 2156, height: 3825 },
   alpha: 128, // 遮罩最低不透明度 1–255
   refogAt: 0.48, // 落點區域已擦開的比例
-  refogSeconds: 5, // 重新起霧時間
+  rimWidth: 2.2, // 起霧時的白色輪廓寬度 px
+  refogSeconds: 12, // 重新起霧時間
   previewSize: 19, // 預覽圖形最長邊，單位 vmin
   previewBrush: 22, // 示範圖筆寬，原本 10
   previewInterval: 1450, // 毫秒

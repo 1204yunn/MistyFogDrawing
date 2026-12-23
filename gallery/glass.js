@@ -1,7 +1,8 @@
-﻿import { load,mask,fraction } from './vessel.js?v=9';
-import c from './config.js?v=9';
+﻿import { load,mask,fraction } from './vessel.js?v=10';
+import c from './config.js?v=10';
 
 const layer = () => document.createElement('canvas').getContext('2d');
+const rim=layer();
 const scene = layer(), frost = layer(), glass = layer(), holes = layer();
 for (const ctx of [scene,glass]) {
   Object.assign(ctx.canvas.style,{position:'fixed', left:'50%',transform:'translateX(-50%)',pointerEvents:'none'});
@@ -22,7 +23,7 @@ function build() {
   ratio=Math.min(devicePixelRatio,2,2200/(16*unit));
   width=Math.round(unit*9*ratio);
   height=Math.round(unit*16*ratio);
-  for (const ctx of [scene,frost,glass,holes]) {
+  for (const ctx of [scene,frost,glass,holes,rim]) {
     ctx.canvas.width=width;
     ctx.canvas.height=height;
   }
@@ -151,6 +152,25 @@ export function refog(manual=false) {
 }
 
 // Uneven condensation spreads over the old strokes; arrivals stay clear.
+function outlineMist() {
+  rim.clearRect(0,0,width,height);
+  const r=c.rimWidth*ratio;
+  for(let i=0;i<12;i++) {
+    const a=i*Math.PI/6;
+    rim.drawImage(holes.canvas,Math.cos(a)*r,Math.sin(a)*r);
+  }
+  rim.globalCompositeOperation='source-in';
+  rim.fillStyle='white';
+  rim.fillRect(0,0,width,height);
+  rim.globalCompositeOperation='destination-out';
+  rim.drawImage(holes.canvas,0,0);
+  if(mask) {
+    rim.globalCompositeOperation='destination-in';
+    rim.drawImage(mask,0,0,width,height);
+  }
+  rim.globalCompositeOperation='source-over';
+}
+
 function condense(t) {
   for(let y=0;y<64;y++) for(let x=0;x<96;x++) {
     const delay=.25+.11*Math.sin(x*.08+y*.13)+.08*Math.cos(y*.27-x*.07)+.05*Math.sin(x*.27+y*.34);
@@ -184,7 +204,12 @@ export function paint(items) {
   holes.clearRect(0,0,width,height);
   if (fading) {
     strokes(current.filter(({img})=>fading.group.has(img)));
-    condense(fading.progress);
+    if(fading.width!==width || fading.height!==height || current.some(i=>fading.group.has(i.img) && !i.body.isStatic)) {
+      outlineMist();
+      fading.width=width;
+      fading.height=height;
+    }
+    condense(Math.min(1,fading.progress/.79));
     strokes(current.filter(({img})=>!fading.group.has(img)));
   } else {
     const settled=current.filter(({img})=>img.dataset.settled);
@@ -207,6 +232,15 @@ export function paint(items) {
   glass.globalCompositeOperation='copy';
   glass.drawImage(frost.canvas,0,0);
   glass.globalCompositeOperation='source-over';
+  if(fading) {
+    const t=fading.progress;
+    const tail=Math.max(0,Math.min(1,(t-.51)/.49));
+    glass.save();
+    glass.globalAlpha=.94*Math.min(1,t/.22)*(1-tail*tail*(3-2*tail));
+    glass.filter='blur('+ratio*(.25+tail*3)+'px)';
+    glass.drawImage(rim.canvas,0,0);
+    glass.restore();
+  }
   glass.shadowColor='rgba(255,255,255,.85)';
   glass.shadowBlur=1.5*ratio;
   glass.shadowOffsetY=1.5*ratio;

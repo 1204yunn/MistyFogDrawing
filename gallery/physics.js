@@ -1,6 +1,6 @@
-﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=9';
-import { paint, refog, isFogging } from './glass.js?v=9';
-import c from './config.js?v=9';
+﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=10';
+import { paint, refog, isFogging } from './glass.js?v=10';
+import c from './config.js?v=10';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -61,11 +61,12 @@ function boundaries() {
   Composite.add(world,[...walls,...divider]);
 }
 boundaries();
-new MutationObserver(()=>{
+new MutationObserver(records=>{
   for (const [body,item] of items) if (!item.img.isConnected) {
     Composite.remove(world,body);
     items.delete(body);
   }
+  if(records.some(record=>record.removedNodes.length)) resumeUnsupported();
   if (!running) paint(items.values());
 }).observe(document.body,{childList:true});
 
@@ -171,6 +172,39 @@ function restore(item,pose,others) {
   return false;
 }
 
+// Probe just below the hull. Side contact alone cannot support a drawing.
+function supported(body) {
+  const fixed=world.bodies.filter(b=>b!==body && b.isStatic);
+  const p={...body.position};
+  Body.setPosition(body,{x:p.x,y:p.y+3});
+  const contact=Matter.Query.collides(body,fixed).some(hit=>
+    (hit.bodyA===body ? -hit.normal.y : hit.normal.y)>.14);
+  Body.setPosition(body,p);
+  return contact;
+}
+
+function resumeUnsupported() {
+  let changed=false;
+  const stack=[...items.values()].sort((a,b)=>b.body.position.y-a.body.position.y);
+  for(const item of stack) {
+    const {body,img}=item;
+    if(!body.isStatic || supported(body)) continue;
+    Body.setStatic(body,false);
+    Matter.Sleeping.set(body,false);
+    delete img.dataset.settled;
+    item.hit=true;
+    item.contact=item.age;
+    item.end=body.position.x/W;
+    item.still=0;
+    changed=true;
+  }
+  if(changed && !running) {
+    running=true;
+    last=performance.now(); carry=1000/60;
+    requestAnimationFrame(tick);
+  }
+}
+
 function freeze(item) {
   const {body,id}=item;
   const {x,y}=body.position;
@@ -191,7 +225,7 @@ function admit() {
   const others=[...items.keys()];
   if (!others.length && !item.animate) img.style.opacity=c.opacity;
   const moving=others.some(b=>!b.isStatic);
-  if (!item.animate && restore(item,item.pose,others)) {
+  if (!item.animate && restore(item,item.pose,others) && supported(body)) {
     freeze(item);
   } else {
     Body.setAngle(body,item.angle);
@@ -281,8 +315,21 @@ function step() {
         Body.setVelocity(body,{x:body.velocity.x*.9+vx*.1,y:body.velocity.y});
       }
       item.img.style.opacity=c.opacity*Math.min(1,item.age/item.frames*6);
-      if (body.isSleeping || elapsed>420 || (elapsed>45 && body.speed<.08 && body.angularSpeed<.002)) {
-        freeze(item);
+      const slow=body.isSleeping || (body.speed<.11 && body.angularSpeed<.004);
+      item.still=slow ? (item.still||0)+1 : 0;
+      if(item.still>=20) {
+        item.still=0;
+        const rests=supported(body);
+        const atLip=vessel && body.position.y>450 && body.position.y<730;
+        if(rests && (!atLip || item.rollAttempts>=2)) {
+          freeze(item);
+        } else {
+          Matter.Sleeping.set(body,false);
+          const dir=body.position.x<500 ? 1 : -1;
+          if(rests) item.rollAttempts=(item.rollAttempts||0)+1;
+          Body.setVelocity(body,{x:dir*(rests?2.6:1),y:rests?-.7:1});
+          Body.setAngularVelocity(body,dir*.021);
+        }
       }
     }
   }

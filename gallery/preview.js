@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=9';
+﻿import c from './config.js?v=10';
 export function preview(drop) {
   const paths = [
     'M100 171 C-60 64 57 3 100 69 C154 -1 250 77 100 171',
