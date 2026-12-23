@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#D9EFF8">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=id1">
+  <link rel="stylesheet" href="./style.css?v=sticker1">
 </head>
 <body>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
@@ -194,10 +194,52 @@
   </section>
   <section id="artwork-result" class="result-panel" aria-labelledby="artwork-title" hidden>
     <div class="result-card">
-      <header class="result-header">
-        <div class="result-logo"><img src="./assets/logo.png" alt="有點濕濕的"></div>
-        <h2 id="artwork-title" tabindex="-1">痕跡身分證<small>MISTY WATER LAB</small></h2>
-      </header>
+      <svg class="puddle" viewBox="0 0 440 670" aria-hidden="true">
+        <defs>
+          <linearGradient id="puddle-ice" x2=".3" y2="1">
+            <stop stop-color="#a6e8fa"/><stop offset=".53" stop-color="#80ccef"/><stop offset="1" stop-color="#66b8e3"/>
+          </linearGradient>
+          <path id="water-sticker" fill-rule="evenodd" d="
+            M43 147 Q26 81 108 76 L251 54 Q295 26 331 54 C387 38 421 78 403 134
+            C446 174 401 210 415 263 C437 318 394 344 408 391
+            C442 445 395 456 408 511 Q420 551 400 581 C423 639 377 659 327 643
+            Q281 661 233 647 L123 649 Q93 660 65 641 C14 639 24 586 36 563
+            C5 513 50 486 31 444 C12 415 27 383 34 351
+            C4 321 23 276 33 253 Q24 224 39 196 Q22 162 43 147 Z
+            M64 207 C57 147 115 122 169 135 C214 147 227 108 286 117
+            C322 119 324 148 352 153 C397 165 374 219 385 249
+            C406 306 364 317 375 352 C383 398 328 419 283 407
+            C239 391 221 420 174 416 C144 415 136 399 104 400
+            C49 402 40 357 56 316 C65 288 39 271 52 240 Q55 222 64 207 Z"/>
+          <path id="sparkle" d="M0 -19 Q3 -3 16 0 Q3 3 0 19 Q-3 3 -16 0 Q-3 -3 0 -19Z"/>
+          <radialGradient id="bubble-sheen" cx=".32" cy=".2" r=".9">
+            <stop stop-color="#fff"/><stop offset=".5" stop-color="#9ceff5"/><stop offset="1" stop-color="#57afd9"/>
+          </radialGradient>
+        </defs>
+        <g stroke-linejoin="round">
+          <use href="#water-sticker" fill="none" stroke="#ef98bd" stroke-width="16"/>
+          <use href="#water-sticker" fill="none" stroke="white" stroke-width="11"/>
+          <use href="#water-sticker" fill="url(#puddle-ice)" stroke="#56afd9" stroke-width="2.5"/>
+        </g>
+        <g fill="#fff0a3" stroke="white" stroke-width="4" stroke-linejoin="round">
+          <use href="#sparkle" transform="translate(255 83) rotate(12) scale(1.15)"/>
+          <use href="#sparkle" transform="translate(278 99) scale(.5)"/>
+          <use href="#sparkle" transform="translate(33 266) rotate(-9)"/>
+          <use href="#sparkle" transform="translate(401 328) scale(.76)"/>
+        </g>
+        <g fill="url(#bubble-sheen)" stroke="white" stroke-width="2">
+          <circle cx="392" cy="210" r="12"/><circle cx="411" cy="189" r="6"/>
+          <circle cx="48" cy="234" r="6"/><circle cx="29" cy="363" r="10"/>
+          <circle cx="210" cy="477" r="7"/><circle cx="227" cy="466" r="4"/>
+        </g>
+        <g transform="translate(396 275) rotate(13)" stroke-linecap="round">
+          <path d="M0 -39 C-4 -26 -31 -6 -31 11 A31 30 0 1 0 31 11 C31 -6 6 -30 0 -39Z" fill="#73dfce" stroke="white" stroke-width="6"/>
+          <path d="M-11 5v4 M8 4l6 3 -6 2 M-4 15q5 6 10 -1" fill="none" stroke="#175775" stroke-width="3.5"/>
+          <path d="M-20 14h5 M16 14h4" stroke="#ff94b3" stroke-width="5"/>
+          <path d="M-19 -2q3 -6 8 -10" fill="none" stroke="white" stroke-width="5"/>
+        </g>
+      </svg>
+      <h2 id="artwork-title" tabindex="-1" class="result-logo"><img src="./assets/logo.png" alt="有點濕濕的"></h2>
       <div class="result-window">
         <figure id="artwork-preview" class="result-preview" hidden>
           <canvas id="artwork-thumbnail" role="img" aria-label="本次體驗實際留下的擦拭軌跡"></canvas>
@@ -205,8 +247,8 @@
         <p id="artwork-upload-note"></p>
       </div>
         <dl id="drawing-summary">
-          <div class="summary-coverage"><dt>擦開面積</dt><dd></dd><span class="summary-bar" id="coverage-bar" aria-hidden="true"></span></div>
-          <div class="summary-repeat"><dt>重複擦拭</dt><dd></dd><span class="summary-bar" id="repeat-bar" aria-hidden="true"></span></div>
+          <div class="summary-coverage"><dt>擦開面積</dt><dd></dd><span hidden id="coverage-bar" aria-hidden="true"></span></div>
+          <div class="summary-repeat"><dt>重複擦拭</dt><dd></dd><span hidden id="repeat-bar" aria-hidden="true"></span></div>
           <div><dt>落筆前</dt><dd></dd></div>
           <div><dt>筆畫數</dt><dd></dd></div>
           <div><dt>繪畫時長</dt><dd></dd></div>
