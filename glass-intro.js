@@ -16,9 +16,9 @@ export function makeIntroBackdrop() {
   const ctx = canvas.getContext('2d');
   ctx.scale(canvas.width, canvas.height);
   const backdrop = ctx.createRadialGradient(.5, .5, 0, .5, .5, .68);
-  backdrop.addColorStop(0, '#eceef0');
-  backdrop.addColorStop(.38, '#d5d9de');
-  backdrop.addColorStop(.55, '#edf3f7');
+  backdrop.addColorStop(0, '#d9eff8');
+  backdrop.addColorStop(.38, '#c5e6f4');
+  backdrop.addColorStop(.55, '#e1f5fd');
   backdrop.addColorStop(.65, '#f9fdff');
   backdrop.addColorStop(.79, '#78d4f5');
   backdrop.addColorStop(1, '#00a7de');

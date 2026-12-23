@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#C9CDD2">
+  <meta name="theme-color" content="#D9EFF8">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=20261208-2">
+  <link rel="stylesheet" href="./style.css?v=ice2">
 </head>
 <body>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
@@ -32,11 +32,11 @@
       <radialGradient id="intro-surround-glow-upper" href="#intro-surround-glow" cx="81%" cy="4%" r="24%"/>
       <radialGradient id="intro-surround-glow-lower" href="#intro-surround-glow" cx="94%" cy="84%" r="15%"/>
       <radialGradient id="intro-film" cx=".5" cy=".51" r=".56" fx=".52" fy=".53">
-        <stop stop-color="#f7f8f9" stop-opacity=".61"/>
-        <stop offset=".43" stop-color="#f3f5f6" stop-opacity=".57"/>
-        <stop offset=".68" stop-color="#e8ebee" stop-opacity=".51"/>
-        <stop offset=".84" stop-color="#d0d5da" stop-opacity=".40"/>
-        <stop offset="1" stop-color="#a9aeb3" stop-opacity="0"/>
+        <stop stop-color="#e8f8ff" stop-opacity=".61"/>
+        <stop offset=".43" stop-color="#def2fb" stop-opacity=".57"/>
+        <stop offset=".68" stop-color="#d3ecf8" stop-opacity=".51"/>
+        <stop offset=".84" stop-color="#bfe2f2" stop-opacity=".40"/>
+        <stop offset="1" stop-color="#a3d2e7" stop-opacity="0"/>
       </radialGradient>
       <linearGradient id="intro-reflection" x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#fff" stop-opacity="0"/>
@@ -155,7 +155,7 @@
       </g>
       <g id="intro-film-surface">
         <g mask="url(#intro-film-mask)">
-          <rect width="1000" height="650" fill="#a8aeb3" opacity=".47"/>
+          <rect width="1000" height="650" fill="#b7ddec" opacity=".47"/>
           <g id="intro-film-mist">
             <use href="#intro-film-lobes" fill="url(#intro-film)" filter="url(#intro-film-overlap)"/>
           </g>
@@ -244,7 +244,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js?v=20261223').catch(error => {
+    import('./main.js?v=ice3').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');

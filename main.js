@@ -4,7 +4,7 @@ import { CondensationRegions } from './condensation.js';
 import { GlassWiping } from './wiping.js';
 import { ArtworkResult } from './artwork-result.js?v=20261223';
 import { DrawingStats } from './drawing-stats.js';
-import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=20261208-2';
+import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=ice2';
 import './audio.js';
 
 // Older cached HTML may load the current entry point with an incompatible layout.
@@ -266,6 +266,10 @@ void main() {
   float height = drop.w;
 #endif
   vec3 base = background(uv);
+  // Match the gallery's blue glass beneath the mist, leaving the intro unchanged.
+  float reveal = smoothstep(.24,1.0,uFogGrowth);
+  float depthTint = clamp(.23*uv.x+.77*(1.0-uv.y),0.0,1.0);
+  vec3 glassBlue = mix(vec3(.37,.68,.83),vec3(.16,.41,.60),depthTint);
   vec3 fogged = base;
   float clarity = 0.0;
   float mist = 0.0;
@@ -291,6 +295,10 @@ void main() {
   vec3 film = mix(diffuse,fogTint,.43);
   film = mix(film,vec3(dot(film,luminanceWeights)),.12*uFogGrowth);
   fogged = mix(base,film,filmAmount);
+  vec3 ice = mix(vec3(.78,.894,.951),vec3(.925,.983,1.0),
+    clamp(.24+.57*mist+.24*moisture.r,0.0,1.0));
+  vec3 frostedBlue = mix(glassBlue,ice,smoothstep(.015,.31,filmAmount));
+  fogged = mix(fogged,frostedBlue,reveal*.93);
   fogged += grain*(.012+filmAmount*.032);
   if (uFogGrowth > 0.0 && uFogGrowth < 1.0) {
     float firstFront = uv.x + .22*uv.y + .35*mist;
@@ -314,6 +322,7 @@ void main() {
     float backdropLuma = dot(base,luminanceWeights);
     // Restored color gives the clear stroke contrast against the white mist.
     vec3 clearLight = mix(base+(base-vec3(backdropLuma))*.30,vec3(.62,.72,.73),.12);
+    clearLight = mix(clearLight,glassBlue,reveal*.95);
     dampEdge = smoothstep(.05,.31,clarity)*(1.0-smoothstep(.52,.97,clarity));
     fogged = mix(fogged,clearLight,clarity*(1.0-dampEdge*(.14+.21*mist)));
 #if PERF_WATER && PERF_MOTION && defined(USE_WATER_CACHE)
@@ -325,7 +334,7 @@ void main() {
   vec2 edgeFade = smoothstep(vec2(.36),vec2(.97),abs(uv*2.0-1.0));
   float surroundShade = (1.0-(1.0-edgeFade.x)*(1.0-edgeFade.y))
     *.39*uFogGrowth*(1.0-.35*clarity);
-  const vec3 surroundTint = vec3(.48,.51,.55);
+  const vec3 surroundTint = vec3(.69,.84,.91);
   fogged = mix(fogged,surroundTint,surroundShade);
   vec3 color = fogged;
 #if PERF_WATER
@@ -394,7 +403,7 @@ void main() {
   color += (1.0-color)*exp(-dot(pointerDelta,pointerDelta)*70.0)*uTouch*.22;
 #endif
   float vignette = smoothstep(.2,.9,length((uv-.5)*vec2(.8,1.0)));
-  color = mix(color,vec3(.933,.937,.91),vignette*.22*(1.0-clarity)*(1.0-mask));
+  color = mix(color,vec3(.86,.94,.97),vignette*.22*(1.0-clarity)*(1.0-mask));
   gl_FragColor = vec4(color,1.0);
 #endif
 }
