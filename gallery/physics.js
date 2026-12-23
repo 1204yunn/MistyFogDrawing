@@ -1,6 +1,6 @@
-﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=8';
-import { paint, refog, isFogging } from './glass.js?v=8';
-import c from './config.js?v=8';
+﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=9';
+import { paint, refog, isFogging } from './glass.js?v=9';
+import c from './config.js?v=9';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -81,7 +81,7 @@ const gap=2;
 
 // Sweep a convex silhouette vertically down each candidate lane. The first
 // separating-axis contact is the height at which this drawing would land.
-function lanes(body,preferred,others) {
+function lanes(body,preferred,others,arrival=false) {
   const local=body.vertices.map(v=>({x:v.x-body.position.x,y:v.y-body.position.y}));
   const left=L-Math.min(...local.map(v=>v.x))+gap;
   const right=R-Math.max(...local.map(v=>v.x))-gap;
@@ -118,6 +118,23 @@ function lanes(body,preferred,others) {
     }
     let entry=Math.min(H*c.entry.y/100,-size*.54);
     if(vessel) {
+      if(arrival) {
+        // Only approach through the upper contour, never a pocket below the seam.
+        if(x<W*c.inlet.left/100 || x>W*c.inlet.right/100) continue;
+        let top=0;
+        while(top<440 && !contains(x,top,12)) top+=8;
+        if(top>=440 || y<top+24) continue;
+        const crowded=others.some(b=>b.bounds.min.y<top+size*.34 &&
+          b.bounds.max.x>x-size*.57 && b.bounds.min.x<x+size*.57);
+        if(crowded) continue;
+        let bottom=top;
+        while(bottom+12<=y && contains(x,bottom+12,9)) bottom+=12;
+        const load=others.reduce((n,b)=>n+Math.max(0,1-Math.abs(x-b.position.x)/size),0);
+        const repeat=Math.max(0,1-Math.abs(x-lastEntry)/(size*1.3));
+        const score=Math.min(bottom-top,420)-load*145-repeat*420-Math.abs(x-preferred)*.52;
+        candidates.push({x,y:bottom,entry:top,score});
+        continue;
+      }
       let bottom;
       for(let scan=y;scan>=T;scan-=10) {
         if(contains(x,scan,9)) {
@@ -165,6 +182,7 @@ function freeze(item) {
 }
 
 // Only restored history may be placed directly. A live drawing stays at contact.
+let lastEntry=-W;
 function admit() {
   while(waiting.length && !waiting[0].img.isConnected) waiting.shift();
   if(!waiting.length || isFogging()) return;
@@ -177,22 +195,19 @@ function admit() {
     freeze(item);
   } else {
     Body.setAngle(body,item.angle);
-    const x=vessel ? W*(c.inlet.x+(item.preferred-.5)*c.inlet.width)/100 : W*item.preferred;
-    // A blocked inlet queues the next arrival instead of spawning it lower down.
-    const blocked=vessel && others.some(b=>b.bounds.min.y<size*1.22 &&
-      b.bounds.max.x>x-size*.62 && b.bounds.min.x<x+size*.62);
-    if(blocked) {
-      if(!moving) refog();
-      return;
-    }
-    const slot=lanes(body,item.preferred*W,others)[0];
+    const slot=lanes(body,item.preferred*W,others,true)[0];
     if(!slot) {
       if(!moving) refog();
       return;
     }
-    item.start=vessel ? x/W : slot.x/W;
+    lastEntry=slot.x;
+    item.start=slot.x/W;
     item.end=slot.x/W;
-    item.deep=vessel && slot.y>760;
+    if(vessel) {
+      const lower=others.filter(b=>b.position.y>760);
+      const left=lower.filter(b=>b.position.x<450).length;
+      item.end=left*2<=lower.length ? .23+.1*item.preferred : .48+.13*item.preferred;
+    }
     item.entering=!!vessel;
     body.collisionFilter.mask=vessel ? 1 : 0xffffffff;
     item.age=0;
@@ -247,12 +262,9 @@ function step() {
     if (!item.hit) {
       const t=Math.min(1,item.age/item.frames);
       const wave=Math.sin(item.phase+t*3*Math.PI);
-      const progress=vessel ? clamp((body.position.y-size*.7)/450,0,1) : t;
+      const progress=vessel ? clamp((body.position.y-665)/315,0,1) : t;
       const travel=progress*progress*(3-2*progress);
-      // Follow the neck before drifting into a deep opening below the seam.
-      const lower=clamp((body.position.y-645)/370,0,1);
-      const guide=item.deep ? .627+(item.end-.627)*lower*lower*(3-2*lower) : item.end;
-      const x=W*(item.start+(guide-item.start)*travel+
+      const x=W*(item.start+(item.end-item.start)*travel+
         Math.min(c.drift/100,size*.12/W)*wave*Math.sin(Math.PI*t));
       const margin=Math.min(size*.4,(R-L)/2);
       const target=clamp(x,L+margin,R-margin);
@@ -263,6 +275,11 @@ function step() {
       item.img.style.opacity=c.opacity*Math.min(1,t*6);
     } else {
       const elapsed=item.age-item.contact;
+      // Keep rolling toward open space after brushing the inner lip.
+      if(vessel && body.position.y>730 && body.position.y<1120 && !body.isSleeping && elapsed<180) {
+        const vx=clamp((item.end*W-body.position.x)*.016,-3,3);
+        Body.setVelocity(body,{x:body.velocity.x*.9+vx*.1,y:body.velocity.y});
+      }
       item.img.style.opacity=c.opacity*Math.min(1,item.age/item.frames*6);
       if (body.isSleeping || elapsed>420 || (elapsed>45 && body.speed<.08 && body.angularSpeed<.002)) {
         freeze(item);

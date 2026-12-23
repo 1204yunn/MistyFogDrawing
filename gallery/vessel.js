@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=8';
+﻿import c from './config.js?v=9';
 export const W=1000,H=W*16/9;
 export async function load(src) {
   if (!src) return null;
