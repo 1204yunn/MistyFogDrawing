@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#D9EFF8">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=ice2">
+  <link rel="stylesheet" href="./style.css?v=id1">
 </head>
 <body>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
@@ -194,22 +194,24 @@
   </section>
   <section id="artwork-result" class="result-panel" aria-labelledby="artwork-title" hidden>
     <div class="result-card">
-      <h2 id="artwork-title" tabindex="-1">濕的痕跡</h2>
-      <div class="result-content">
-        <dl id="drawing-summary">
-          <div class="summary-coverage"><dt>你擦開了</dt><dd></dd><span class="summary-bar" id="coverage-bar" aria-hidden="true"></span></div>
-          <div class="summary-repeat"><dt>重複擦拭</dt><dd></dd><span class="summary-bar" id="repeat-bar" aria-hidden="true"></span></div>
-          <div><dt>你猶豫了</dt><dd></dd></div>
-          <div><dt>筆畫數</dt><dd></dd></div>
-          <div><dt>繪畫時長</dt><dd></dd></div>
-          <div><dt>之間停頓了</dt><dd></dd></div>
-        </dl>
+      <header class="result-header">
+        <div class="result-logo"><img src="./assets/logo.png" alt="有點濕濕的"></div>
+        <h2 id="artwork-title" tabindex="-1">痕跡身分證<small>MISTY WATER LAB</small></h2>
+      </header>
+      <div class="result-window">
         <figure id="artwork-preview" class="result-preview" hidden>
-          <figcaption>擦拭軌跡</figcaption>
           <canvas id="artwork-thumbnail" role="img" aria-label="本次體驗實際留下的擦拭軌跡"></canvas>
         </figure>
+        <p id="artwork-upload-note"></p>
       </div>
-      <p id="artwork-upload-note"></p>
+        <dl id="drawing-summary">
+          <div class="summary-coverage"><dt>擦開面積</dt><dd></dd><span class="summary-bar" id="coverage-bar" aria-hidden="true"></span></div>
+          <div class="summary-repeat"><dt>重複擦拭</dt><dd></dd><span class="summary-bar" id="repeat-bar" aria-hidden="true"></span></div>
+          <div><dt>落筆前</dt><dd></dd></div>
+          <div><dt>筆畫數</dt><dd></dd></div>
+          <div><dt>繪畫時長</dt><dd></dd></div>
+          <div><dt>停頓時間</dt><dd></dd></div>
+        </dl>
       <p id="artwork-consent-status" role="status"></p>
       <div class="result-actions">
         <button id="artwork-submit" type="button" disabled>上傳我的痕跡</button>
@@ -244,7 +246,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js?v=ice3').catch(error => {
+    import('./main.js?v=id1').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');

@@ -560,6 +560,7 @@ function updateSession() {
   const now = performance.now();
   if (now >= stats.end) {
     phase = 'result';
+    perfRedraw = true;
     endStroke();
     clockDisplay.hidden = true;
     replay.hidden = false;
@@ -792,7 +793,7 @@ function animate(now) {
     uniforms.uWipe.value.needsUpdate = true;
     lastWipeFrame = now;
   }
-  uniforms.uHasWipe.value = perf?.effects.wipe !== false && wiping.active;
+  uniforms.uHasWipe.value = phase !== 'result' && perf?.effects.wipe !== false && wiping.active;
   const fog = intro.update(now, viewport.width, viewport.height, uniforms.uPaneScale.value);
   const fogStart = .32;
   let sessionFog = 1;
