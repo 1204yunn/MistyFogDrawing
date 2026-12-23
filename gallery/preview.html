@@ -6,15 +6,15 @@
 <style>
 body { margin:0; overflow:hidden; background:linear-gradient(#f1f6f6,#b4cccf) center/cover fixed }
 img { clip-path:inset(100%); position:absolute; object-fit:contain; pointer-events:none }
-nav { position:fixed; z-index:1; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:5px; white-space:nowrap }
-button { background:#ffffffcd; color:#315862; border:1px solid #31586230; border-radius:22px; padding:9px 12px; cursor:pointer }
+nav { position:fixed; z-index:1; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:5px; white-space:nowrap; width:max-content; max-width:98%; flex-wrap:wrap; justify-content:center }
+button { background:#ffffffcd; color:#315862; border:1px solid #31586230; border-radius:22px; padding:9px 8px; cursor:pointer }
 button:hover { background:white }
 </style>
 <nav>
 <button id="add">再落一張</button>
 <button id="choose">試用我的 PNG</button>
 <input hidden multiple type="file" accept="image/png" id="files">
-<button id="reset">清空</button>
+<button id="fog">重新起霧</button><button id="reset">清空</button>
 </nav>
-<script src="./matter.min.js"></script><script type="module" src="./display.js?preview=3"></script>
+<script src="./matter.min.js"></script><script type="module" src="./display.js?preview=4"></script>
 </html>

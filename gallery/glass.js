@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=3';
+﻿import c from './config.js?v=4';
 
 const layer = () => document.createElement('canvas').getContext('2d');
 const scene = layer(), frost = layer(), glass = layer(), holes = layer();
@@ -85,10 +85,63 @@ function build() {
   paint(current);
 }
 
-export function paint(items) {
-  current=Array.from(items);
-  holes.clearRect(0,0,width,height);
-  for(const {img} of current) {
+const meter = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+meter.canvas.width=160;
+meter.canvas.height=100;
+const mist = layer();
+mist.canvas.width=96;
+mist.canvas.height=64;
+const veil = mist.createImageData(96,64);
+let fading=null, lastCount=0;
+
+function coverage() {
+  const a=c.area;
+  meter.clearRect(0,0,160,100);
+  meter.drawImage(holes.canvas,width*a.x/100,height*a.y/100,width*a.width/100,height*a.height/100,0,0,160,100);
+  const pixels=meter.getImageData(0,0,160,100).data;
+  let total=0;
+  for (let i=3;i<pixels.length;i+=4) total+=pixels[i];
+  return total/(160*100*255);
+}
+
+export function refog(manual=false) {
+  if (fading) return;
+  const group=new Set(current.filter(({img})=>img.isConnected && (manual || img.dataset.settled)).map(({img})=>img));
+  if (!group.size) return;
+  const start=performance.now();
+  fading={group,progress:0};
+  function advance(now) {
+    const t=Math.min(1,(now-start)/Math.max(1,c.refogSeconds*1000));
+    if (t>=1 || ![...group].some(img=>img.isConnected)) {
+      fading=null;
+      lastCount=0;
+      for(const img of group) img.remove();
+      document.dispatchEvent(new CustomEvent('refogged',{detail:group}));
+      paint(current);
+      return;
+    }
+    fading.progress=t;
+    requestAnimationFrame(advance);
+    if (!current.some(item=>!item.body.isStatic)) paint(current);
+  }
+  requestAnimationFrame(advance);
+}
+
+// Uneven condensation spreads over the old strokes; arrivals stay clear.
+function condense(t) {
+  for(let y=0;y<64;y++) for(let x=0;x<96;x++) {
+    const delay=.25+.11*Math.sin(x*.08+y*.13)+.08*Math.cos(y*.27-x*.07)+.05*Math.sin(x*.27+y*.34);
+    const p=Math.max(0,Math.min(1,(t-delay)*2));
+    veil.data[4*(y*96+x)+3]=255*p*p*(3-2*p);
+  }
+  mist.putImageData(veil,0,0);
+  holes.globalCompositeOperation='destination-out';
+  holes.drawImage(mist.canvas,0,0,width,height);
+  holes.globalCompositeOperation='source-over';
+}
+
+function strokes(list) {
+  for(const {img} of list) {
     if (!img.isConnected) continue;
     const s=c.size*Math.min(width,height)/100;
     const scale=s/Math.max(img.naturalWidth,img.naturalHeight);
@@ -100,6 +153,25 @@ export function paint(items) {
     holes.globalAlpha=Number(img.style.opacity);
     holes.drawImage(img,-w/2-dx*s,-h/2-dy*s,w,h);
     holes.restore();
+  }
+}
+
+export function paint(items) {
+  current=Array.from(items).filter(({img})=>img.isConnected);
+  holes.clearRect(0,0,width,height);
+  if (fading) {
+    strokes(current.filter(({img})=>fading.group.has(img)));
+    condense(fading.progress);
+    strokes(current.filter(({img})=>!fading.group.has(img)));
+  } else {
+    const settled=current.filter(({img})=>img.dataset.settled);
+    strokes(settled);
+    const full=current.length>=c.maximum && settled.length>=c.maximum/2;
+    if (settled.length!==lastCount || full) {
+      lastCount=settled.length;
+      if (lastCount && (coverage()>=c.refogAt || full)) refog();
+    }
+    strokes(current.filter(({img})=>!img.dataset.settled));
   }
   holes.globalCompositeOperation='source-in';
   holes.fillStyle='white';

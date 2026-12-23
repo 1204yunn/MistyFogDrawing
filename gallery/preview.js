@@ -1,4 +1,5 @@
-﻿export function preview(drop) {
+﻿import c from './config.js?v=4';
+export function preview(drop) {
   const paths = [
     'M100 171 C-60 64 57 3 100 69 C154 -1 250 77 100 171',
     'M23 97 C15 6 166 -2 175 84 S56 206 27 108 M71 67 l-3 17 M121 63 l2 16 M64 113 Q99 158 142 103',
@@ -18,8 +19,8 @@
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 600;
     const ctx = canvas.getContext('2d');
-    ctx.scale(3,3);
-    ctx.lineWidth = 10;
+    ctx.translate(24,24); ctx.scale(2.76,2.76);
+    ctx.lineWidth = c.previewBrush;
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.strokeStyle = ['#51747d','#fff','#799ba4'][index%3];
     ctx.stroke(new Path2D(paths[index++ % paths.length]));
@@ -52,8 +53,5 @@
     document.querySelectorAll('img').forEach(img => img.remove());
   };
   sample();
-  timer = setInterval(() => {
-    sample();
-    if (index >= 8) clearInterval(timer);
-  }, 2200);
+  timer = setInterval(sample, c.previewInterval);
 }

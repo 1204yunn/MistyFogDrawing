@@ -1,5 +1,5 @@
-﻿import { paint } from './glass.js';
-import c from './config.js?v=3';
+﻿import { paint } from './glass.js?v=4';
+import c from './config.js?v=4';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
