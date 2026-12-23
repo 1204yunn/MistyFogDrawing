@@ -1,10 +1,10 @@
-﻿import c from './config.js?v=2';
-import { place } from './physics.js';
+﻿import c from './config.js?v=3';
+import { place } from './physics.js?v=3';
 import { uploadConfig } from '../upload-config.js';
 
 const feed = new URL('/gallery', uploadConfig.endpoint);
 const shown = new Map();
-if (c.background) document.body.style.backgroundImage = 'url("' + c.background + '")';
+
 
 async function landingPoints() {
   if (!c.mask) return null;

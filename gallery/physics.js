@@ -1,4 +1,5 @@
-﻿import c from './config.js?v=2';
+﻿import { paint } from './glass.js';
+import c from './config.js?v=3';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -54,10 +55,18 @@ function resize() {
   }
 }
 resize();
-window.addEventListener('resize',resize);
+window.addEventListener('resize',()=>{ resize(); paint(items.values()); });
+new MutationObserver(()=>{
+  for (const [body,item] of items) if (!item.img.isConnected) {
+    Composite.remove(world,body);
+    items.delete(body);
+  }
+  if (!running) paint(items.values());
+}).observe(document.body,{childList:true});
 
 function draw({body,img,centre}) {
   const {x,y}=body.position;
+  img.pose={x:x/W,y:y/H,angle:body.angle,dx:centre.x/size,dy:centre.y/size};
   img.style.transform='translate('+x/W*100+'vw,'+y/H*100+'vh) rotate('+body.angle+'rad) translate('+(-50-centre.x/size*100)+'%,'+(-50-centre.y/size*100)+'%)';
 }
 
@@ -146,6 +155,7 @@ function tick(now) {
     draw(item);
     if (!item.body.isStatic) running=true;
   }
+  paint(items.values());
   if (running) requestAnimationFrame(tick);
 }
 
