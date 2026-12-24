@@ -1,5 +1,5 @@
 ﻿import { load,mask,fraction } from './vessel.js?v=11';
-import c from './config.js?v=11';
+import c from './config.js?v=carry1';
 
 const layer = () => document.createElement('canvas').getContext('2d');
 const rim=layer();
@@ -130,7 +130,8 @@ function coverage() {
 export const isFogging=()=>!!fading;
 export function refog(manual=false) {
   if (fading) return;
-  const group=new Set(current.filter(({img})=>img.isConnected && (manual || img.dataset.settled)).map(({img})=>img));
+  // Map iteration preserves entry order. Pending uploads are not in current.
+  const group=new Set(current.filter(({img})=>img.isConnected).map(({img})=>img));
   if (!group.size) return;
   const start=performance.now();
   fading={group,progress:0};
@@ -139,9 +140,11 @@ export function refog(manual=false) {
     if (t>=1 || ![...group].some(img=>img.isConnected)) {
       fading=null;
       lastCount=0;
+      const returning=manual || !c.carryOver ? [] :
+        [...group].filter(img=>img.isConnected).slice(-c.carryOver);
       for(const img of group) img.remove();
-      document.dispatchEvent(new CustomEvent('refogged',{detail:group}));
-      paint(current);
+      current=[];
+      document.dispatchEvent(new CustomEvent('refogged',{detail:{group,returning}}));
       return;
     }
     fading.progress=t;

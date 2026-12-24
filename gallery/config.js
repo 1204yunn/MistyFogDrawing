@@ -36,6 +36,8 @@ const config = {
   },
   previewInterval: 1450, // 毫秒
   maximum: 80,
+  carryOver: 5, // 每輪最後進場的作品依序重新飄落
+  carryInterval: 1450, // 每張重新進場的間隔（毫秒）
   pollMs: 2000,
 };
 // 預覽使用較大的堆疊空間，保留正式展示的落點設定。

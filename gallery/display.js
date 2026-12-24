@@ -1,6 +1,6 @@
-﻿import c from './config.js?v=live4';
-import { place } from './physics.js?v=11';
-import { refog } from './glass.js?v=11';
+﻿import c from './config.js?v=carry1';
+import { place } from './physics.js?v=carry1';
+import { refog } from './glass.js?v=carry1';
 import { uploadConfig } from '../upload-config.js';
 import { redrawTrace } from './trace.mjs?v=5';
 
@@ -37,10 +37,11 @@ async function fitTrace(img) {
 const key = 'misty-retired';
 let retired = new Set();
 try { retired = new Set(JSON.parse(localStorage.getItem(key))); } catch {}
-document.addEventListener('refogged',({detail})=>{
-  for (const [id,img] of shown) if (detail.has(img)) {
-    retired.add(id);
+document.addEventListener('refogged',({detail:{group,returning}})=>{
+  for (const [id,img] of shown) if (group.has(img)) {
     try { localStorage.removeItem('misty-pose-'+id); } catch {}
+    if(returning.includes(img)) continue;
+    retired.add(id);
     shown.delete(id);
   }
   if (retired.size) {

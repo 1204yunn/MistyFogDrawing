@@ -1,6 +1,6 @@
 ﻿import { W,H,edges,profile,mask as vessel } from './vessel.js?v=11';
-import { paint, refog, isFogging } from './glass.js?v=11';
-import c from './config.js?v=11';
+import { paint, refog, isFogging } from './glass.js?v=carry1';
+import c from './config.js?v=carry1';
 const { Engine, Bodies, Body, Composite, Events, Vertices } = window.Matter;
 const engine = Engine.create({ enableSleeping:true, positionIterations:9 });
 engine.gravity.y = c.gravity;
@@ -69,6 +69,26 @@ function draw({body,img,centre}) {
 }
 
 const waiting=[];
+let entryDelay=0;
+document.addEventListener('refogged',({detail:{group,returning}})=>{
+  const previous=new Map();
+  for(const [body,item] of items) if(group.has(item.img)) {
+    previous.set(item.img,item);
+    Composite.remove(world,body);
+    items.delete(body);
+  }
+  entryDelay=0;
+  const pending=waiting.splice(0);
+  for(const img of returning) {
+    const item=previous.get(img);
+    if(!item) continue;
+    delete img.dataset.settled;
+    delete img.pose;
+    place(img,item.id,true,item.preview,true);
+  }
+  waiting.push(...pending);
+  paint(items.values());
+});
 let retry=0;
 const gap=2;
 
@@ -211,7 +231,7 @@ function freeze(item) {
 let lastEntry=-W;
 function admit() {
   while(waiting.length && !waiting[0].img.isConnected) waiting.shift();
-  if(!waiting.length || isFogging()) return;
+  if(!waiting.length || isFogging() || entryDelay>0) return;
   const item=waiting[0];
   const {body,img}=item;
   const others=[...items.keys()];
@@ -251,6 +271,7 @@ function admit() {
     Body.setPosition(body,{x:item.start*W,y:vessel ? -size*.53 : slot.entry});
   }
   waiting.shift();
+  if(item.returning) entryDelay=Math.ceil(c.carryInterval*60/1000);
   items.set(body,item);
   Composite.add(world,body);
   draw(item);
@@ -274,6 +295,7 @@ Events.on(engine,'collisionStart',({pairs})=>{
 });
 
 function step() {
+  if(entryDelay>0) entryDelay--;
   for (const [body,item] of items) {
     if (!item.img.isConnected) {
       Composite.remove(world,body);
@@ -342,7 +364,7 @@ function tick(now) {
   if (running) requestAnimationFrame(tick);
 }
 
-export function place(img,id,animate,preview=false) {
+export function place(img,id,animate,preview=false,returning=false) {
   const shape=outline(img);
   if (!shape) return;
   const random=i=>parseInt(id.replaceAll('-','').slice(i,i+4),16)/65536;
@@ -354,7 +376,7 @@ export function place(img,id,animate,preview=false) {
     restitution:c.bounce, friction:c.friction, frictionAir:.025, sleepThreshold:50,slop:.01
   });
   Body.setAngle(body,angle);
-  const item={body,img,id,preview,centre:shape.centre,preferred,angle,phase,animate,
+  const item={body,img,id,preview,returning,centre:shape.centre,preferred,angle,phase,animate,
     age:0,frames:60*c.seconds*(.85+.3*random(16)),spin:random(28)<.5?-1:1};
   Object.assign(img.style,{top:0,left:0,width:c.size+'vmin',height:c.size+'vmin',opacity:animate?0:c.opacity});
   document.body.append(img);
