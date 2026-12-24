@@ -400,3 +400,44 @@ body:has(#artwork-result:not([hidden])) :is(.identity,.bottom-note) { visibility
     inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   }
 }
+
+/* Wide cover */
+.wide-only { display:none; }
+@media (orientation:landscape) {
+  .wide-only { display:block; }
+  #dot-mask ellipse { opacity:.82; }
+  #glass-intro .pink-rim { display:none; }
+  #glass-intro #window-trim { d:path("M0 0H628V354H0Z M17 35H310V149H17Z M320 35H388V25H619V149H320Z M17 160H619V209H604V298H320V276H310V298H17Z"); }
+  .cover-logo {
+    position:absolute; width:44vw; height:56%; top:-13.6%; left:-5.3%;
+    object-fit:fill; filter:url(#logo-sticker);
+  }
+  .cover-tags {
+    position:absolute; top:6.65%; left:29%; color:#aaa;
+    font:700 min(.93vw,1.8vh)/1.1 "LINE Seed TW",sans-serif;
+    letter-spacing:.015em; white-space:nowrap;
+  }
+  #participation-title {
+    top:auto; bottom:15.7%; left:2.2%; font-size:min(6.55vw,12vh);
+    color:#7acef2; -webkit-text-stroke: .18em white;
+  }
+  #participation p:not(.participation-subtitle) {
+    left:2.85%; bottom:8.5%; font-size:min(1.93vw,3.7vh);
+    font-weight:700; white-space:nowrap; color:#73c9ee; letter-spacing:.091em;
+  }
+  #participation .participation-subtitle { top:2.45%; right:1.1%; font-size:min(1.16vw,2.15vh); }
+  #participation-form { left:3.1%; bottom:1.9%; width:95.8%; }
+  #participation .artwork-consent { width:max-content; color:#777; font-size:min(1.57vw,3vh); letter-spacing:.125em; }
+  #participation #participation-start:is(:disabled,:enabled) {
+    width:min(23vw,42vh); height:auto; aspect-ratio:216/112; right:0; bottom:-1.6vh;
+    font-size:0; padding:0; transform:none; background:none; filter:none;
+    color:#aaa; --go-light:#ddd;
+  }
+  #participation #participation-start:enabled,
+  #participation #participation-start:enabled:hover {
+    color:#3097c9; --go-light:#80d8fa;
+  }
+  #participation #participation-start:enabled:hover { transform:none; }
+  #participation-start svg { width:100%; height:auto; pointer-events:none; }
+  #participation-start:enabled:active svg { transform:scale(.96); }
+}
