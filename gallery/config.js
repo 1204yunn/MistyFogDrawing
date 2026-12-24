@@ -27,7 +27,13 @@ const config = {
   rimWidth: 2.2, // 起霧時的白色輪廓寬度 px
   refogSeconds: 12, // 重新起霧時間
   previewSize: 19, // 預覽圖形最長邊，單位 vmin
-  traceWidth: 5, // 展示及示範筆寬，佔作品長邊百分比。0 關閉調整
+  traceWidthPx: 5, // CSS pixels on the gallery and preview only
+  get traceWidthPercent() {
+    const {top,bottom}=this.visibleBounds;
+    const vesselWidth=2250*window.innerHeight/(bottom-top);
+    const artworkWidth=vesselWidth*this.size/100;
+    return 100*this.traceWidthPx/artworkWidth;
+  },
   previewInterval: 1450, // 毫秒
   maximum: 80,
   pollMs: 2000,

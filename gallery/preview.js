@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=live3';
+﻿import c from './config.js?v=live4';
 export function preview(drop, fitTrace) {
   const paths = [
     'M100 171 C-60 64 57 3 100 69 C154 -1 250 77 100 171',
@@ -21,7 +21,7 @@ export function preview(drop, fitTrace) {
     canvas.width = canvas.height = 600;
     const ctx = canvas.getContext('2d');
     ctx.translate(24,24); ctx.scale(2.76,2.76);
-    ctx.lineWidth = c.traceWidth ? canvas.width*c.traceWidth/276 : 22;
+    ctx.lineWidth = c.traceWidthPercent ? canvas.width*c.traceWidthPercent/276 : 22;
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.strokeStyle = ['#51747d','#fff','#799ba4'][index%3];
     ctx.stroke(new Path2D(paths[index++ % paths.length]));

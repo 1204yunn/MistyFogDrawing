@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=live3';
+﻿import c from './config.js?v=live4';
 import { place } from './physics.js?v=11';
 import { refog } from './glass.js?v=11';
 import { uploadConfig } from '../upload-config.js';
@@ -27,7 +27,7 @@ async function fitTrace(img) {
   if(r<0) return;
   const pad=Math.ceil(Math.max(r-l+1,b-t+1)*.04);
   const crop=ctx.getImageData(l-pad,t-pad,r-l+1+2*pad,b-t+1+2*pad);
-  balanceTrace(crop,c.traceWidth);
+  balanceTrace(crop,c.traceWidthPercent);
   canvas.width=crop.width;
   canvas.height=crop.height;
   ctx.putImageData(crop,0,0);
@@ -78,7 +78,7 @@ async function poll() {
   finally { setTimeout(poll,c.pollMs); }
 }
 if (new URL(import.meta.url).searchParams.has('preview')) {
-  const { preview } = await import('./preview.js?v=live3');
+  const { preview } = await import('./preview.js?v=live4');
   document.querySelector('#fog').onclick = () => refog(true);
   preview(img => {
     if (document.images.length >= c.maximum) document.images[0]?.remove();
