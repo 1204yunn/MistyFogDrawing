@@ -1,7 +1,8 @@
-﻿import c from './config.js?v=live1';
+﻿import c from './config.js?v=live2';
 import { place } from './physics.js?v=11';
 import { refog } from './glass.js?v=11';
 import { uploadConfig } from '../upload-config.js';
+import { balanceTrace } from './trace.mjs';
 
 const feed = new URL('/gallery', uploadConfig.endpoint);
 const shown = new Map();
@@ -26,6 +27,7 @@ async function fitTrace(img) {
   if(r<0) return;
   const pad=Math.ceil(Math.max(r-l+1,b-t+1)*.04);
   const crop=ctx.getImageData(l-pad,t-pad,r-l+1+2*pad,b-t+1+2*pad);
+  balanceTrace(crop,c.traceWidth);
   canvas.width=crop.width;
   canvas.height=crop.height;
   ctx.putImageData(crop,0,0);

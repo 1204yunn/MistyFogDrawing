@@ -28,6 +28,7 @@
   refogSeconds: 12, // 重新起霧時間
   previewSize: 19, // 預覽圖形最長邊，單位 vmin
   previewBrush: 22, // 示範圖筆寬，原本 10
+  traceWidth: 7, // 投稿筆寬目標，佔作品長邊百分比。0 關閉，粗線不縮細
   previewInterval: 1450, // 毫秒
   maximum: 80,
   pollMs: 2000,
