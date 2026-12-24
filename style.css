@@ -86,6 +86,7 @@ button { touch-action: manipulation; }
 /* Phone rules deliberately exclude tablet-sized portrait and landscape views. */
 @media (max-width: 600px) and (orientation: portrait),
        (max-width: 960px) and (max-height: 600px) and (orientation: landscape) {
+  .bottom-note { display:none; }
   #experiment { bottom: auto; height: 100vh; height: 100dvh; }
 }
 @media (any-pointer: coarse) {
