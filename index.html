@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#D9EFF8">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=cover27">
+  <link rel="stylesheet" href="./style.css?v=phone28">
 
 </head>
 <body>
@@ -42,9 +42,10 @@
         <path id="middle-form" d="M275 99C295 38 380 26 425 69Q476 121 444 193Q461 205 472 226C541 220 545 323 481 319C448 392 357 370 322 331Q252 367 213 314C140 288 152 193 222 154Q238 112 275 99Z"/>
       </defs>
       <rect width="628" height="354" fill="#7fcdf4"/>
-      <rect width="628" height="354" mask="url(#dot-mask)" fill="url(#dots)"/>
+      <rect class="original-dots" width="628" height="354" mask="url(#dot-mask)" fill="url(#dots)"/>
+      <g class="phone-only" transform="scale(1.8635 .58416)"><mask id="phone-dots"><ellipse cx="167" cy="132" rx="75" ry="82" fill="url(#fade)"/><ellipse cx="188" cy="289" rx="128" ry="82" fill="url(#fade)"/><ellipse cx="281" cy="467" rx="86" ry="83" fill="url(#fade)"/></mask><rect width="337" height="606" mask="url(#phone-dots)" fill="url(#dots)"/></g>
       <g id="cloud-scene" fill="white" stroke-linejoin="round">
-        <g class="float-left">
+        <g class="pane-left"><g class="float-left">
           <use class="pink-rim" href="#left-form" stroke="#ffbcd2" stroke-width="9"/>
           <g class="wide-only">
             <use href="#left-form" stroke="url(#lemon)" stroke-width="17"/>
@@ -55,8 +56,8 @@
           <use href="#left-form" class="pink-rim" stroke="#fff" stroke-width="5"/>
           <use href="#left-form" stroke="#8cd4ef" stroke-width="2" filter="url(#pillow)"/>
           <path d="M15 84Q44 74 55 105" fill="none" stroke="#83d3f2" stroke-width="7" stroke-linecap="round" filter="url(#crease)"/>
-        </g>
-        <g class="float-right">
+        </g></g>
+        <g class="pane-right"><g class="float-right">
           <use class="pink-rim" href="#right-form" stroke="#ffbcd2" stroke-width="9"/>
           <g class="wide-only">
             <use href="#right-form" stroke="url(#lemon)" stroke-width="17"/>
@@ -67,8 +68,8 @@
           <use href="#right-form" class="pink-rim" stroke="#fff" stroke-width="5"/>
           <use href="#right-form" stroke="#8cd4ef" stroke-width="2" filter="url(#pillow)"/>
           <path d="M557 47Q586 43 590 25" fill="none" stroke="#83d3f2" stroke-width="7" stroke-linecap="round" filter="url(#crease)"/>
-        </g>
-        <g class="float-middle">
+        </g></g>
+        <g class="pane-middle"><g class="float-middle">
           <use class="pink-rim" href="#middle-form" stroke="#ffbcd2" stroke-width="9"/>
           <g class="wide-only">
             <use href="#middle-form" stroke="url(#lemon)" stroke-width="17"/>
@@ -79,9 +80,11 @@
           <use href="#middle-form" class="pink-rim" stroke="#fff" stroke-width="5"/>
           <use href="#middle-form" stroke="#8cd4ef" stroke-width="2" filter="url(#pillow)"/>
           <path d="M275 99Q317 94 354 114 M222 154Q209 192 231 227 M444 193Q462 209 471 249 M312 310Q323 284 335 276" fill="none" stroke="#83d3f2" stroke-width="7" stroke-linecap="round" filter="url(#crease)"/>
-        </g>
+        </g></g>
       </g>
-      <path id="window-trim" fill="white" fill-rule="evenodd" d="M0 0H628V354H0Z M16 38H309V149H16Z M319 38H387V28H617V149H319Z M16 160H617V208H602V295H319V273H309V295H16Z"/>
+      <g id="window-trim"><path class="original-trim" fill="white" fill-rule="evenodd" d="M0 0H628V354H0Z M16 38H309V149H16Z M319 38H387V28H617V149H319Z M16 160H617V208H602V295H319V273H309V295H16Z"/>
+        <path class="phone-only" transform="scale(1.8635 .58416)" fill="white" fill-rule="evenodd" d="M-1-1H338V607H-1Z M8 110H27V25H168V270H8Z M178 25H329V270H178Z M8 280H168V516H110V504H8Z M178 280H329V516H178Z"/>
+      </g>
     </svg>
   </div>
   <header class="identity"><span class="eyebrow">MISTY WATER LAB / EXPERIMENT 01</span><h1><img class="brand-logo" src="./assets/logo.png" width="1492" height="1054" alt="有點濕濕的" decoding="async"></h1></header>
@@ -93,7 +96,7 @@
     <div class="cover-tags wide-only" aria-hidden="true"># MICRO ACTION &nbsp; # TRACE &nbsp; # SHIFT</div>
     <div class="participation-copy">
       <h2 id="participation-title" tabindex="-1">起<span>霧了</span></h2>
-      <p>在這短短的三秒內會想在霧氣上畫些甚麼呢？用手指擦開霧氣進行繪畫吧！</p>
+      <p>在這短短的三秒內會想在霧氣上畫些甚麼呢？<br class="phone-only">用手指擦開霧氣進行繪畫吧！</p>
       <p class="participation-subtitle" style="display:flex;align-items:center;gap:.28em;color:#f65e98;transform:scaleX(1.08);transform-origin:right center"><svg aria-hidden="true" width="1.24em" height="1em" viewBox="0 0 48 40" style="flex:none"><path fill="currentColor" d="M17 5Q24 -5 31 5L46 28Q52 39 39 39H9Q-4 39 2 28Z"/><path fill="white" d="M21.7 7h4.6l-1 19h-2.6Z"/><circle cx="24" cy="32" r="2.7" fill="white"/></svg><span style="display:inline-block;white-space:nowrap;letter-spacing:.18em;transform:scaleY(.82)">完成後會成為展覽的一部分，請避免不雅內容<span style="display:inline-block;transform:rotate(12deg) skewX(-6deg) scaleX(1.06)">呦</span>～</span></p>
     </div>
     <form id="participation-form">

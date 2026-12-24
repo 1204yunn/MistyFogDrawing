@@ -349,51 +349,8 @@ body:has(#artwork-result:not([hidden])) :is(.identity,.bottom-note) { visibility
 #artwork-upload-message { color:#245676; font-size:16px; letter-spacing:.06em; }
 #artwork-upload-close { background:#ffffffdb; color:#12496e; border:2px solid #ffcede; border-radius:40px; padding-inline:26px; }
 #artwork-upload-close:focus-visible { outline:2px solid #538dad; outline-offset:4px; }
-/* Phone portrait: rotate the cloud illustration only, never the drawing surface. */
 @media (orientation:portrait) and (max-width:600px) {
-  #glass-intro, #participation, #experiment { height:100dvh; bottom:auto; }
-  #glass-intro, #participation {
-    --top-pad:max(10px,env(safe-area-inset-top));
-    --bottom-pad:max(12px,env(safe-area-inset-bottom));
-    --head:clamp(66px,12dvh,116px);
-    --foot:clamp(158px,23dvh,210px);
-  }
-  #glass-intro svg {
-    position:absolute; left:45%; top:calc((100% + var(--top-pad) + var(--head) - var(--bottom-pad) - var(--foot)) / 2);
-    margin:0; width:calc(100dvh - var(--top-pad) - var(--bottom-pad) - var(--head) - var(--foot));
-    height:114vw; transform:translate(-50%,-50%) rotate(90deg);
-  }
-  #participation { background:none; }
-  #participation-title {
-    left:6%; top:calc(var(--top-pad) + var(--head)*.13);
-    font-size:clamp(38px,min(13vw,7dvh),66px);
-  }
-  #participation p:not(.participation-subtitle) {
-    left:6%; width:88%; bottom:calc(var(--bottom-pad) + var(--foot)*.57);
-    font-size:clamp(14px,4vw,19px); line-height:1.55; letter-spacing:.04em;
-    color:#247da9; text-wrap:balance;
-  }
-  #participation .participation-subtitle {
-    top:calc(var(--top-pad) + var(--head)*.23); right:5%; width:48%; padding:0;
-    font-size:clamp(11px,3vw,15px); line-height:1.4; transform:none!important;
-  }
-  #participation .participation-subtitle > span {
-    white-space:normal!important; text-wrap:balance; letter-spacing:.02em!important; transform:none!important;
-  }
-  #participation-form {
-    left:6%; bottom:var(--bottom-pad); width:88%; height:calc(var(--foot)*.52);
-    display:flex; align-items:center; gap:3vw;
-  }
-  #participation .artwork-consent {
-    flex:1; min-width:0; height:auto; min-height:48px; font-size:clamp(12px,3.35vw,16px);
-    line-height:1.5; letter-spacing:.02em; gap:9px; text-align:left; color:#33556b;
-  }
-  #participation input { width:23px; height:23px; border:2px solid #7cc6ed; }
-  #participation #participation-start {
-    position:relative; right:auto; bottom:auto; flex:none; min-height:48px;
-    padding:0 .12em .12em; font-size:min(16vw,8.4dvh); -webkit-text-stroke-width:.065em;
-    touch-action:manipulation;
-  }
+  #experiment {height:100dvh; bottom:auto;}
   .experience-clock { top:calc(env(safe-area-inset-top) + 12px); }
   .result-panel {
     max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -407,7 +364,7 @@ body:has(#artwork-result:not([hidden])) :is(.identity,.bottom-note) { visibility
   .wide-only { display:block; }
   #dot-mask ellipse { opacity:.82; }
   #glass-intro .pink-rim { display:none; }
-  #glass-intro #window-trim { d:path("M0 0H628V354H0Z M17 47Q30 45 42 35H310V149H17Z M320 35H388V25H619V149H320Z M17 160H619V209H604V298H320V276H310V298H17Z"); }
+  #glass-intro .original-trim { d:path("M0 0H628V354H0Z M17 47Q30 45 42 35H310V149H17Z M320 35H388V25H619V149H320Z M17 160H619V209H604V298H320V276H310V298H17Z"); }
   #participation::before {
     content:""; position:absolute; inset:0; background:white;
     clip-path:polygon(0 0,26% 0,26% 14%,20% 21%,12% 21%,5% 14%,0 13%);
@@ -444,4 +401,63 @@ body:has(#artwork-result:not([hidden])) :is(.identity,.bottom-note) { visibility
   #participation #participation-start:enabled:hover { transform:none; }
   #participation-start svg { width:100%; height:auto; pointer-events:none; }
   #participation-start:enabled:active svg { transform:scale(.96); }
+}
+
+.phone-only { display:none; }
+@media (orientation:portrait) and (max-width:600px) {
+  .phone-only,.wide-only { display:block; }
+  #glass-intro .original-dots,#glass-intro .original-trim,#glass-intro .pink-rim { display:none; }
+  #glass-intro,#participation {
+    top:env(safe-area-inset-top);
+    height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #glass-intro svg { inset:0; width:100%; height:100%; margin:0; transform:none; }
+  #cloud-scene { transform-origin:72% 36%; }
+  .pane-middle { transform:matrix(1.62,0,0,.555,-103,5); }
+  .pane-left { transform:matrix(1.71,0,0,.56,144,157); }
+  .pane-right { transform:matrix(0,.52,-1.52,0,648,-22); }
+  #participation::before {
+    content:""; position:absolute; inset:0; background:white;
+    clip-path:polygon(0 0,46% 0,44% 8%,35% 11%,8% 14%,0 14%);
+  }
+  .cover-logo {
+    position:absolute; width:74vw; height:min(56vw,31%); left:-10.5%; top:calc(1% - min(15vw,8.3%));
+    object-fit:fill; filter:url(#logo-sticker);
+  }
+  .cover-tags {
+    position:absolute; bottom:.75%; right:3%; color:#999; white-space:nowrap;
+    font:700 1.64vw/1.15 "LINE Seed TW",sans-serif; letter-spacing:.01em;
+  }
+  #participation .participation-subtitle {
+    top:1%; height:3%; right:2.4%; width:auto; left:auto; bottom:auto;
+    transform:none!important; font-size:1.92vw; line-height:1.1; padding:0; background:none;
+  }
+  #participation .participation-subtitle > span {white-space:nowrap!important; letter-spacing:.02em!important; transform:none!important;}
+  #participation-title {
+    top:auto; bottom:14.9%; left:3%; font-size:min(10.45vw,6.1dvh);
+    color:#78cdef; -webkit-text-stroke:.19em white;
+  }
+  #participation p:not(.participation-subtitle) {
+    bottom:8.3%; left:3.6%; width:auto; background:none; white-space:nowrap;
+    color:#62b7df; font-weight:700; font-size:min(2.88vw,1.8dvh);
+    line-height:1.48; letter-spacing:.04em;
+  }
+  #participation-form {display:block; left:3.6%; width:95%; bottom:2.4%; height:7.4%;}
+  #participation .artwork-consent {
+    width:max-content; height:100%; min-height:0; font-size:2.82vw;
+    gap:.45em; line-height:1.25; color:#777; letter-spacing:.036em;
+  }
+  #participation input {width:1.16em;height:1.16em;border:1px solid #999;}
+  #participation #participation-start:is(:disabled,:enabled) {
+    position:absolute; right:0; bottom:73%; width:33.6vw; touch-action:manipulation; aspect-ratio:216/112;
+    height:auto; padding:0; min-height:0; font-size:0; transform:none; filter:none;
+    background:none; color:#aaa; --go-light:#ddd;
+  }
+  #participation #participation-start:enabled,
+  #participation #participation-start:enabled:hover {
+    transform:none;
+    color:#f5cd42; --go-light:#fff183; --go-fill:#72cff6;
+  }
+  #participation-start svg {width:100%;height:auto;pointer-events:none;}
+  #participation-start:enabled:active svg {transform:scale(.96);}
 }
