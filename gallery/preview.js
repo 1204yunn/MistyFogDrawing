@@ -1,5 +1,5 @@
-﻿import c from './config.js?v=11';
-export function preview(drop) {
+﻿import c from './config.js?v=live3';
+export function preview(drop, fitTrace) {
   const paths = [
     'M100 171 C-60 64 57 3 100 69 C154 -1 250 77 100 171',
     'M23 97 C15 6 166 -2 175 84 S56 206 27 108 M71 67 l-3 17 M121 63 l2 16 M64 113 Q99 158 142 103',
@@ -13,6 +13,7 @@ export function preview(drop) {
     const img = new Image();
     img.src = src;
     await img.decode();
+    if(src.startsWith('blob:')) await fitTrace(img);
     if (current === generation) drop(img);
   }
   function sample() {
@@ -20,7 +21,7 @@ export function preview(drop) {
     canvas.width = canvas.height = 600;
     const ctx = canvas.getContext('2d');
     ctx.translate(24,24); ctx.scale(2.76,2.76);
-    ctx.lineWidth = c.previewBrush;
+    ctx.lineWidth = c.traceWidth ? canvas.width*c.traceWidth/276 : 22;
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.strokeStyle = ['#51747d','#fff','#799ba4'][index%3];
     ctx.stroke(new Path2D(paths[index++ % paths.length]));

@@ -1,8 +1,8 @@
-﻿import c from './config.js?v=live2';
+﻿import c from './config.js?v=live3';
 import { place } from './physics.js?v=11';
 import { refog } from './glass.js?v=11';
 import { uploadConfig } from '../upload-config.js';
-import { balanceTrace } from './trace.mjs';
+import { balanceTrace } from './trace.mjs?v=3';
 
 const feed = new URL('/gallery', uploadConfig.endpoint);
 const shown = new Map();
@@ -78,12 +78,12 @@ async function poll() {
   finally { setTimeout(poll,c.pollMs); }
 }
 if (new URL(import.meta.url).searchParams.has('preview')) {
-  const { preview } = await import('./preview.js?v=11');
+  const { preview } = await import('./preview.js?v=live3');
   document.querySelector('#fog').onclick = () => refog(true);
   preview(img => {
     if (document.images.length >= c.maximum) document.images[0]?.remove();
     place(img, crypto.randomUUID(), true,true);
-  });
+  },fitTrace);
 } else {
   poll();
 }

@@ -1,4 +1,4 @@
-﻿const config = {
+const config = {
   background: './container.png', // 例如 './background.jpg'，留空使用藍綠水面
   visibleBounds: { top: 20, bottom: 2960 }, // 容器上下緣在原始 PNG 的位置
   inlet: { left: 22, right: 79 }, // 遮罩上緣入口的左右範圍，單位為畫布寬度百分比
@@ -27,8 +27,7 @@
   rimWidth: 2.2, // 起霧時的白色輪廓寬度 px
   refogSeconds: 12, // 重新起霧時間
   previewSize: 19, // 預覽圖形最長邊，單位 vmin
-  previewBrush: 22, // 示範圖筆寬，原本 10
-  traceWidth: 7, // 投稿筆寬目標，佔作品長邊百分比。0 關閉，粗線不縮細
+  traceWidth: 5, // 展示及示範筆寬，佔作品長邊百分比。0 關閉調整
   previewInterval: 1450, // 毫秒
   maximum: 80,
   pollMs: 2000,
