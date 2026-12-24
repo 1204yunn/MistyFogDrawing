@@ -1,4 +1,4 @@
-﻿import c from './config.js?v=11';
+﻿import c from './config.js?v=live1';
 import { place } from './physics.js?v=11';
 import { refog } from './glass.js?v=11';
 import { uploadConfig } from '../upload-config.js';
@@ -8,7 +8,30 @@ const shown = new Map();
 
 
 
-let initial;
+// Trim only the display copy. The uploaded PNG retains its original canvas.
+async function fitTrace(img) {
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(1,1536/Math.max(img.naturalWidth,img.naturalHeight));
+  const w=canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  const h=canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(img,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h).data;
+  let l=w,t=h,r=-1,b=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    if(!pixels[(y*w+x)*4+3]) continue;
+    l=Math.min(l,x); r=Math.max(r,x);
+    t=Math.min(t,y); b=Math.max(b,y);
+  }
+  if(r<0) return;
+  const pad=Math.ceil(Math.max(r-l+1,b-t+1)*.04);
+  const crop=ctx.getImageData(l-pad,t-pad,r-l+1+2*pad,b-t+1+2*pad);
+  canvas.width=crop.width;
+  canvas.height=crop.height;
+  ctx.putImageData(crop,0,0);
+  img.src=canvas.toDataURL();
+  await img.decode();
+}
 const key = 'misty-retired';
 let retired = new Set();
 try { retired = new Set(JSON.parse(localStorage.getItem(key))); } catch {}
@@ -26,7 +49,6 @@ async function update() {
   const response = await fetch(feed, {cache:'no-store', signal:AbortSignal.timeout(12000)});
   if (!response.ok) throw Error('Gallery HTTP '+response.status);
   const ids = (await response.json()).ids.slice(-c.maximum);
-  initial ??= new Set(ids);
   for (const [id,img] of shown) {
     if (!ids.includes(id)) {
       img.remove();
@@ -39,8 +61,10 @@ async function update() {
     shown.set(id,img);
     img.crossOrigin = 'anonymous';
     img.src = feed.href+'/'+id;
-    img.decode().then(() => {
-      if (shown.get(id) === img) place(img,id,!initial.has(id));
+    img.decode().then(() => fitTrace(img)).then(() => {
+      let landed=false;
+      try { landed=!!localStorage.getItem('misty-pose-'+id); } catch {}
+      if (shown.get(id) === img) place(img,id,!landed);
     }).catch(() => {
       if (shown.get(id) === img) shown.delete(id);
     });

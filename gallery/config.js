@@ -30,7 +30,7 @@
   previewBrush: 22, // 示範圖筆寬，原本 10
   previewInterval: 1450, // 毫秒
   maximum: 80,
-  pollMs: 4000,
+  pollMs: 2000,
 };
 // 預覽使用較大的堆疊空間，保留正式展示的落點設定。
 if (location.pathname.endsWith('/preview.html')) {
