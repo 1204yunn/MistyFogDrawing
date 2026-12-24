@@ -439,7 +439,7 @@ body:has(#artwork-result:not([hidden])) :is(.identity,.bottom-note) { visibility
   }
   #participation #participation-start:enabled,
   #participation #participation-start:enabled:hover {
-    color:#3097c9; --go-light:#80d8fa; --go-fill:#72cff6;
+    color:#f5cd42; --go-light:#fff183; --go-fill:#72cff6;
   }
   #participation #participation-start:enabled:hover { transform:none; }
   #participation-start svg { width:100%; height:auto; pointer-events:none; }
