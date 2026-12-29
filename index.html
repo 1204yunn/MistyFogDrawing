@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#D9EFF8">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=pdf31">
+  <link rel="stylesheet" href="./style.css?v=cloud32">
 
 </head>
 <body>
@@ -75,44 +75,12 @@
   </section>
   <section id="artwork-result" class="result-panel" aria-labelledby="artwork-title" hidden>
     <div class="result-card">
-      <svg class="puddle" viewBox="0 0 440 670" aria-hidden="true">
-        <defs>
-          <pattern id="card-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
-            <circle cx="2" cy="2" r="1.15" fill="#ffda43"/>
-          </pattern>
-          <radialGradient id="card-fade"><stop offset=".45" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-          <mask id="card-print"><circle cx="95" cy="105" r="89" fill="url(#card-fade)"/><circle cx="382" cy="505" r="97" fill="url(#card-fade)"/></mask>
-          <path id="sky-top" d="M84 160C83 106 128 76 174 82Q199 48 242 45C296 -21 426 27 416 133Q415 177 381 211Q403 238 404 275C456 312 421 399 369 400Q290 482 173 424C115 447 49 405 59 351C-2 316 1 210 84 160Z"/>
-          <path id="sky-bottom" d="M40 488C-9 432 34 360 93 372Q123 377 139 399Q183 382 222 417C278 357 392 395 389 477Q432 495 403 554C448 631 348 693 279 635Q225 679 161 642C77 682 -12 625 35 547Q16 516 40 488Z"/>
-          <mask id="sky-paper"><rect width="440" height="670" fill="white"/><use href="#sky-top" fill="black"/></mask>
-          <filter id="sky-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
-          <clipPath id="sky-a"><use href="#sky-top"/></clipPath><clipPath id="sky-b"><use href="#sky-bottom"/></clipPath>
-        </defs>
-        <g mask="url(#sky-paper)">
-          <path fill="white" d="M37 42H409V626H37Z"/>
-          <rect width="440" height="670" fill="url(#card-dots)" mask="url(#card-print)"/>
-        </g>
-        <g stroke-linejoin="round">
-          <use href="#sky-top" stroke="#ffbdd5" stroke-width="19" fill="none"/>
-          <use href="#sky-top" stroke="white" stroke-width="13" fill="none"/>
-          <use href="#sky-top" stroke="#76cbfa" stroke-width="5" fill="none"/>
-          <g clip-path="url(#sky-a)">
-            <use href="#sky-top" fill="none" stroke="white" stroke-width="44" filter="url(#sky-soft)"/>
-            <path d="M84 160Q82 186 102 203 M242 45Q278 41 299 61 M381 211Q366 188 337 184" stroke="#7dcaf3" stroke-width="2" fill="none"/>
-          </g>
-        </g>
-        <g stroke-linejoin="round">
-          <use href="#sky-bottom" stroke="#ffbdd5" stroke-width="19" fill="#9bdaf0"/>
-          <use href="#sky-bottom" stroke="white" stroke-width="13" fill="none"/>
-          <use href="#sky-bottom" stroke="#76cbfa" stroke-width="5" fill="none"/>
-          <g clip-path="url(#sky-b)">
-            <use href="#sky-bottom" fill="none" stroke="white" stroke-width="44" filter="url(#sky-soft)"/>
-            <path d="M40 488Q55 466 86 466 M139 399Q117 403 102 419 M389 477Q383 455 358 445" stroke="#7dcaf3" stroke-width="2" fill="none"/>
-          </g>
-        </g>
-        <path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 5" d="M62 497Q216 513 371 497"/>
+      <svg class="puddle" viewBox="0 0 615 361" aria-hidden="true">
+        <path fill="white" d="M58 129Q34 108 45 81Q56 49 107 66L147 82L237 37Q282 23 279 51L403 25Q446 20 446 55L502 51Q546 51 535 99C572 108 572 164 516 174L341 262L98 286C50 290 37 219 98 209C57 202 31 203 31 165Q33 137 58 129Z"/>
+        <g id="mist-dots" fill="#ffdc00" transform="rotate(-14 306 245)"></g>
+        <path fill="#70c9e0" d="M323 216C302 163 370 133 413 164Q531 139 561 224C627 269 566 357 484 302C430 310 439 326 365 322C277 317 253 250 323 216Z"/>
       </svg>
-      <h2 id="artwork-title" tabindex="-1" class="result-logo"><img src="./assets/logo.png" alt="有點濕濕的"></h2>
+      <h2 id="artwork-title" tabindex="-1"><span>#01</span> <small>水單單</small></h2>
       <div class="result-window">
         <figure id="artwork-preview" class="result-preview" hidden>
           <canvas id="artwork-thumbnail" role="img" aria-label="本次體驗實際留下的擦拭軌跡"></canvas>
@@ -120,17 +88,17 @@
         <p id="artwork-upload-note"></p>
       </div>
         <dl id="drawing-summary">
-          <div class="summary-coverage"><dt>擦開面積</dt><dd></dd><span hidden id="coverage-bar" aria-hidden="true"></span></div>
-          <div class="summary-repeat"><dt>重複擦拭</dt><dd></dd><span hidden id="repeat-bar" aria-hidden="true"></span></div>
+          <div class="summary-coverage"><dt>擦開</dt><dd></dd><span hidden id="coverage-bar" aria-hidden="true"></span></div>
+          <div class="summary-repeat"><dt>重複</dt><dd></dd><span hidden id="repeat-bar" aria-hidden="true"></span></div>
           <div><dt>落筆前</dt><dd></dd></div>
-          <div><dt>筆畫數</dt><dd></dd></div>
-          <div><dt>繪畫時長</dt><dd></dd></div>
-          <div><dt>停頓時間</dt><dd></dd></div>
+          <div><dt>筆劃</dt><dd></dd></div>
+          <div><dt>時間</dt><dd></dd></div>
+          <div><dt>停頓</dt><dd></dd></div>
         </dl>
       <p id="artwork-consent-status" role="status"></p>
       <div class="result-actions">
-        <button id="artwork-submit" type="button" disabled>上傳我的痕跡</button>
-        <button id="experience-replay" class="experience-replay" type="button" hidden>重新體驗</button>
+        <button id="artwork-submit" type="button" disabled>上傳</button>
+        <button id="experience-replay" class="experience-replay" type="button" hidden aria-label="重新體驗"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 13A14 14 0 1 0 38 25M32 25L38 18L43 25Z" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
   </section>
@@ -180,7 +148,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js?v=consentpop').catch(error => {
+    import('./main.js?v=cloud32').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');

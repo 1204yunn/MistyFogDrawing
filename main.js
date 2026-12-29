@@ -585,18 +585,39 @@ artwork.panel.addEventListener('scroll',alignResultGlass);
 artwork.panel.addEventListener('animationend',alignResultGlass);
 window.addEventListener('resize',alignResultGlass);
 
+// A tapered screen print crossing the edge of the paper.
+const dots = document.querySelector('#mist-dots');
+for (let y = -9; y <= 9; y++) {
+  for (let x = -11; x <= 11; x++) {
+    const weight = 1 - Math.hypot(x / 11, y / 9);
+    if (weight <= 0) continue;
+    const dot = document.createElementNS(dots.namespaceURI, 'circle');
+    dot.setAttribute('cx', 306 + x * 6);
+    dot.setAttribute('cy', 245 + y * 6);
+    dot.setAttribute('r', 2.1 * weight);
+    dot.setAttribute('opacity', Math.min(1, weight * 3));
+    dots.append(dot);
+  }
+}
+
+let roundNumber = 0;
 function reportStats() {
+  document.querySelector('#artwork-title span').textContent = '#' + String(++roundNumber).padStart(2, '0');
   const result = stats.summary();
-  const seconds = ms => `${(ms / 1000).toFixed(2)} 秒`;
+  const seconds = ms => (ms / 1000).toFixed(2);
   const values = [
-    `${(result.coverage * 100).toFixed(2)}% 的霧`,
-    `${(result.repeatRatio * 100).toFixed(2)}%`,
-    result.firstStrokeMs === null ? '未落筆' : seconds(result.firstStrokeMs),
-    String(result.strokeCount),
-    seconds(result.drawingMs),
-    seconds(result.pauseMs),
+    [(result.coverage * 100).toFixed(2), '/%'],
+    [(result.repeatRatio * 100).toFixed(2), '/%'],
+    result.firstStrokeMs === null ? ['—', ''] : [seconds(result.firstStrokeMs), '/s'],
+    [result.strokeCount, '/次'],
+    [seconds(result.drawingMs), '/s'],
+    [seconds(result.pauseMs), '/s'],
   ];
-  summary.querySelectorAll('dd').forEach((value, index) => { value.textContent = values[index]; });
+  summary.querySelectorAll('dd').forEach((value, index) => {
+    const unit = document.createElement('small');
+    unit.textContent = values[index][1];
+    value.replaceChildren(String(values[index][0]), unit);
+  });
   coverageBar.style.setProperty('--fill', `${result.coverage * 100}%`);
   repeatBar.style.setProperty('--fill', `${result.repeatRatio * 100}%`);
   artwork.show(result.strokeCount > 0 && (!perf || wiping.active));
