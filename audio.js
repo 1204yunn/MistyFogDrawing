@@ -1,6 +1,18 @@
 const trackUrl = new URL('./assets/water_ambient.mp3.mp3', import.meta.url);
 const level = .115;
-let context, starting, source;
+let context, starting, source, ambientGain;
+export let musicMuted = false;
+try { musicMuted = sessionStorage.getItem('water-muted') === 'true'; } catch {}
+export function toggleMusic() {
+  musicMuted = !musicMuted;
+  try { sessionStorage.setItem('water-muted', String(musicMuted)); } catch {}
+  if (!musicMuted) startAmbientAudio();
+  if (ambientGain) {
+    const volume = ambientGain.gain;
+    volume.cancelScheduledValues(context.currentTime);
+    volume.setTargetAtTime(musicMuted ? 0 : level, context.currentTime, .02);
+  }
+}
 const activation = new AbortController();
 
 export function makeAmbientLoop(context, decoded) {
@@ -38,9 +50,9 @@ function startAmbientAudio() {
     const response = await fetch(trackUrl);
     if (!response.ok) throw new Error('Water ambient audio could not be loaded');
     const decoded = await context.decodeAudioData(await response.arrayBuffer());
-    const gain = context.createGain();
+    const gain = ambientGain = context.createGain();
     gain.gain.setValueAtTime(0, context.currentTime);
-    gain.gain.linearRampToValueAtTime(level, context.currentTime + 2);
+    gain.gain.linearRampToValueAtTime(musicMuted ? 0 : level, context.currentTime + 2);
     gain.connect(context.destination);
     source = context.createBufferSource();
     source.buffer = makeAmbientLoop(context, decoded);

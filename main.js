@@ -2,10 +2,10 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { SlidingWater } from './water.js';
 import { CondensationRegions } from './condensation.js';
 import { GlassWiping } from './wiping.js';
-import { ArtworkResult } from './artwork-result.js?v=vapor23';
+import { ArtworkResult } from './artwork-result.js?v=blue29';
 import { DrawingStats } from './drawing-stats.js';
 import { createGlassIntro, makeIntroBackdrop } from './glass-intro.js?v=cloud23';
-import { playGoPop } from './audio.js?v=water24';
+import { playGoPop, toggleMusic, musicMuted } from './audio.js?v=blue29';
 
 // Fixed V2 settings shared by shader uniforms and CPU simulations.
 // slideRatio is a fraction: 20% = 0.2.
@@ -532,6 +532,28 @@ resize();
 
 const glass = renderer.domElement;
 const participation = document.querySelector('#participation');
+const menu = document.querySelector('#corner-menu');
+const music = menu.querySelector('button');
+function updateMusicIcon() {
+  music.classList.toggle('muted', musicMuted);
+  music.setAttribute('aria-label', musicMuted ? '開啟音樂' : '關閉音樂');
+}
+updateMusicIcon();
+music.addEventListener('click', () => {
+  toggleMusic();
+  updateMusicIcon();
+});
+menu.querySelector('a').href = location.href.split('#')[0];
+document.addEventListener('pointerdown', event => {
+  if (!menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.open) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+});
+
 // Capture before a button disables itself or closes its dialog.
 document.addEventListener('click', event => {
   const button = event.target.closest?.('button');
@@ -608,7 +630,7 @@ function reportStats() {
   const values = [
     [(result.coverage * 100).toFixed(2), '/%'],
     [(result.repeatRatio * 100).toFixed(2), '/%'],
-    result.firstStrokeMs === null ? ['—', ''] : [seconds(result.firstStrokeMs), '/s'],
+    [seconds(result.firstStrokeMs ?? 0), '/s'],
     [result.strokeCount, '/次'],
     [seconds(result.drawingMs), '/s'],
     [seconds(result.pauseMs), '/s'],

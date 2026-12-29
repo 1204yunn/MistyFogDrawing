@@ -77,7 +77,7 @@ export class ArtworkResult {
     const generation = this.generation;
     this.panel.hidden = false;
     this.panel.querySelector('h2').focus({ preventScroll: true });
-    this.note.textContent = hasDrawing ? '' : '這次沒有留下可上傳的痕跡。';
+    this.note.textContent = '';
     if (!hasDrawing) return;
     try {
       if (!drawArtwork(this.mask, this.thumbnail)) throw new Error('Empty artwork mask');

@@ -3,12 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#D9EFF8">
+  <meta name="theme-color" content="#38bce4">
   <title>有點濕濕的</title>
-  <link rel="stylesheet" href="./style.css?v=cloud32">
+  <link rel="stylesheet" href="./style.css?v=blue29">
 
 </head>
 <body>
+  <details id="corner-menu">
+    <summary aria-label="選單"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8H28M4 16H28M4 24H28" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round"/></svg></summary>
+    <a href="./" aria-label="返回家園"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 13 14 3Q16 1 18 3L30 13Q32 16 27 16V27Q27 30 24 30H8Q5 30 5 27V16Q0 16 2 13"/></svg></a>
+    <button type="button" aria-label="關閉音樂"><svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 23V7Q8 5 10 5L26 2Q29 1 29 4V22C29 28 18 30 18 25Q18 21 25 20V7L12 10V25C12 31 1 33 1 28Q1 24 8 23"/>
+      <path class="mute-line" d="M1 24L31 10" stroke="#38bce4" stroke-width="4" stroke-linecap="round"/>
+    </svg></button>
+  </details>
   <main id="experiment" aria-label="霧玻璃繪畫區"></main>
   <div id="glass-intro" aria-hidden="true">
     <svg viewBox="0 0 628 354" preserveAspectRatio="none">
@@ -17,7 +25,7 @@
           <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="rim"/>
           <feFlood flood-color="white"/><feComposite in2="rim" operator="in" result="paper"/>
           <feFlood flood-color="#ccc"/><feComposite in2="SourceAlpha" operator="in"/>
-          <feComposite in2="paper" operator="over"/>
+          <feFlood flood-color="#38bce4"/><feComposite in2="SourceAlpha" operator="in"/><feComposite in2="paper" operator="over"/>
         </filter>
         <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
           <circle cx="2" cy="2" r=".85" fill="white"/>
@@ -25,7 +33,7 @@
         <radialGradient id="fade"><stop offset=".36" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
         <mask id="dot-mask"><ellipse cx="250" cy="140" rx="93" ry="84" fill="url(#fade)"/><ellipse cx="444" cy="195" rx="89" ry="92" fill="url(#fade)"/><ellipse cx="532" cy="64" rx="100" ry="97" fill="url(#fade)"/><ellipse class="wide-only" cx="45" cy="217" rx="65" ry="60" fill="url(#fade)"/><ellipse class="wide-only" cx="600" cy="116" rx="60" ry="55" fill="url(#fade)"/></mask>
       </defs>
-      <rect width="628" height="354" fill="#7fcdf4"/>
+      <rect width="628" height="354" fill="#38bce4"/>
       <rect class="original-dots" width="628" height="354" mask="url(#dot-mask)" fill="url(#dots)"/>
       <g class="phone-only" transform="scale(1.8635 .58416)"><mask id="phone-dots"><ellipse cx="167" cy="132" rx="75" ry="82" fill="url(#fade)"/><ellipse cx="188" cy="289" rx="128" ry="82" fill="url(#fade)"/><ellipse cx="281" cy="467" rx="86" ry="83" fill="url(#fade)"/></mask><rect width="337" height="606" mask="url(#phone-dots)" fill="url(#dots)"/></g>
       <g id="cloud-scene">
@@ -78,7 +86,7 @@
       <svg class="puddle" viewBox="0 0 615 361" aria-hidden="true">
         <path fill="white" d="M58 129Q34 108 45 81Q56 49 107 66L147 82L237 37Q282 23 279 51L403 25Q446 20 446 55L502 51Q546 51 535 99C572 108 572 164 516 174L341 262L98 286C50 290 37 219 98 209C57 202 31 203 31 165Q33 137 58 129Z"/>
         <g id="mist-dots" fill="#ffdc00" transform="rotate(-14 306 245)"></g>
-        <path fill="#70c9e0" d="M323 216C302 163 370 133 413 164Q531 139 561 224C627 269 566 357 484 302C430 310 439 326 365 322C277 317 253 250 323 216Z"/>
+        <path fill="#38bce4" d="M323 216C302 163 370 133 413 164Q531 139 561 224C627 269 566 357 484 302C430 310 439 326 365 322C277 317 253 250 323 216Z"/>
       </svg>
       <h2 id="artwork-title" tabindex="-1"><span>#01</span> <small>水單單</small></h2>
       <div class="result-window">
@@ -148,7 +156,7 @@
   <p id="status" role="status">正在載入…</p>
   <noscript>請開啟 JavaScript 以使用互動體驗。</noscript>
   <script type="module">
-    import('./main.js?v=cloud32').catch(error => {
+    import('./main.js?v=blue29').catch(error => {
       console.error(error);
       document.getElementById('glass-intro')?.remove();
       const status = document.getElementById('status');
